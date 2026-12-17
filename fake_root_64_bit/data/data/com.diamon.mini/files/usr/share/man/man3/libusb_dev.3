@@ -861,7 +861,7 @@ This is a blocking function\&.
 .PP
 \fBReturns\fP
 .RS 4
-0 on success 
+\fBLIBUSB_SUCCESS\fP on success 
 
 .PP
 \fBLIBUSB_ERROR_NOT_FOUND\fP if the requested configuration does not exist 
@@ -903,6 +903,11 @@ Claiming of interfaces is a purely logical operation; it does not cause any requ
 This is a non-blocking function\&.
 
 .PP
+\fBNote\fP
+.RS 4
+On Windows, a claim is process-local by default, so several processes may each believe they hold the same interface\&. Set \fBLIBUSB_OPTION_WINDOWS_EXCLUSIVE_CLAIM\fP for the cross-process exclusion that Linux and macOS provide\&.
+.RE
+.PP
 \fBParameters\fP
 .RS 4
 \fIdev_handle\fP a device handle 
@@ -912,13 +917,16 @@ This is a non-blocking function\&.
 .PP
 \fBReturns\fP
 .RS 4
-0 on success 
+\fBLIBUSB_SUCCESS\fP on success 
 
 .PP
 \fBLIBUSB_ERROR_NOT_FOUND\fP if the requested interface does not exist 
 
 .PP
 \fBLIBUSB_ERROR_BUSY\fP if another program or driver has claimed the interface 
+
+.PP
+\fBLIBUSB_ERROR_NOT_SUPPORTED\fP on Windows if \fBLIBUSB_OPTION_WINDOWS_EXCLUSIVE_CLAIM\fP is set and the driver cannot enforce the claim (HID, or a libusbK DLL without the claim entry points) 
 
 .PP
 \fBLIBUSB_ERROR_NO_DEVICE\fP if the device has been disconnected 
@@ -954,7 +962,7 @@ If auto_detach_kernel_driver is set to 1 for \fRdev\fP, the kernel driver will b
 .PP
 \fBReturns\fP
 .RS 4
-0 on success 
+\fBLIBUSB_SUCCESS\fP on success 
 
 .PP
 \fBLIBUSB_ERROR_NOT_FOUND\fP if the interface was not claimed 
@@ -995,7 +1003,7 @@ This is a blocking function\&.
 .PP
 \fBReturns\fP
 .RS 4
-0 on success 
+\fBLIBUSB_SUCCESS\fP on success 
 
 .PP
 \fBLIBUSB_ERROR_NOT_FOUND\fP if the interface was not claimed, or the requested alternate setting does not exist 
@@ -1029,7 +1037,7 @@ This is a blocking function\&.
 .PP
 \fBReturns\fP
 .RS 4
-0 on success 
+\fBLIBUSB_SUCCESS\fP on success 
 
 .PP
 \fBLIBUSB_ERROR_NOT_FOUND\fP if the endpoint does not exist 
@@ -1061,7 +1069,7 @@ This is a blocking function which usually incurs a noticeable delay\&.
 .PP
 \fBReturns\fP
 .RS 4
-0 on success 
+\fBLIBUSB_SUCCESS\fP on success 
 
 .PP
 \fBLIBUSB_ERROR_NOT_FOUND\fP if re-enumeration is required, or if the device has been disconnected 
@@ -1131,7 +1139,7 @@ Note that libusb itself also talks to the device through a special kernel driver
 .PP
 \fBReturns\fP
 .RS 4
-0 on success 
+\fBLIBUSB_SUCCESS\fP on success 
 
 .PP
 \fBLIBUSB_ERROR_NOT_FOUND\fP if no kernel driver was active 
@@ -1170,7 +1178,7 @@ Re-attach an interface's kernel driver, which was previously detached using \fBl
 .PP
 \fBReturns\fP
 .RS 4
-0 on success 
+\fBLIBUSB_SUCCESS\fP on success 
 
 .PP
 \fBLIBUSB_ERROR_NOT_FOUND\fP if no kernel driver was active 

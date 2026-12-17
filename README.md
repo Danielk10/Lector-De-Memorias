@@ -133,6 +133,16 @@ El proyecto integra el motor nativo [minipro](https://gitlab.com/DavidGriffith/m
 ./gradlew assembleRelease
 ```
 
+### Recompilar binarios nativos (Termux)
+
+```bash
+# libusb parcheada + minipro para fake_root_64_bit
+./build_libusb_custom_mini.sh
+./build_minipro_custom.sh
+```
+
+Los scripts fijan las versiones de libusb y minipro, aplican el parche USB integrado en `build_libusb_custom_mini.sh`, eliminan `RUNPATH` con `patchelf` y verifican las dependencias y la alineación de 16 KB. `build_minipro_custom.sh` compila libusb automáticamente si falta en el `fake_root`. Para 32 bits (`ABI=32`) se necesita un toolchain ARMv7 externo indicado mediante `CC` y `TARGET_HOST`.
+
 ### Emulador Local y Pruebas en PC
 
 Para probar `minipro` y la interacción con chips (EEPROM y SPI Flash) en un entorno Linux x86_64 sin necesidad de hardware físico ni dispositivo Android, consulta la guía del [Emulador Local TL866II+](EMULADOR_LOCAL.md).

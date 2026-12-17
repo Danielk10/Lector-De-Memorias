@@ -37,6 +37,22 @@ Para mantener limpio el árbol de trabajo del proyecto y no saturar el almacenam
 * **APK Release:** `/tmp/mini/outputs/apk/release/app-release.apk`
 * **Bundle Release (AAB):** `/tmp/mini/outputs/bundle/release/app-release.aab`
 
+## 3.1 Recompilación de binarios nativos (minipro y libusb)
+
+En Termux (arm64-v8a) los binarios nativos se reconstruyen con:
+
+```bash
+./build_libusb_custom_mini.sh
+./build_minipro_custom.sh
+```
+
+- `build_minipro_custom.sh` compila libusb automáticamente si falta en el `fake_root`.
+- Versiones fijadas: libusb `2958bdba` (1.0.30) y minipro `3e2f4911` (0.7.4).
+- El parche USB está integrado en `build_libusb_custom_mini.sh`.
+- Los scripts eliminan `RUNPATH` con `patchelf` y verifican la alineación de 16 KB.
+- Variables configurables: `ABI` (`64` por defecto), `DESTDIR`, `APP_PREFIX`, `JOBS`.
+- Para `ABI=32` se requiere un toolchain ARMv7 externo (por ejemplo, del NDK) indicado con `CC` y `TARGET_HOST`.
+
 ## 4. Notas de Versión para Google Play (Bilingüe Obligatorio)
 
 Siempre que se prepare un lanzamiento o se suba una actualización a **Google Play**, es obligatorio generar y proporcionar al usuario las notas de versión estructuradas tanto en **Inglés** (`en-US`) como en **Español** (`es-419` / `es-ES`), usando viñetas concisas (`- Elemento`) compatibles con el límite de caracteres de Google Play Console para validar la nota antes de su publicación.
