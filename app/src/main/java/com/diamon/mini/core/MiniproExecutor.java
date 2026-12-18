@@ -54,15 +54,21 @@ public class MiniproExecutor {
      * @param usbFd file descriptor del dispositivo USB, o -1 si no hay USB
      */
     public void executeCommand(String[] args, int usbFd) {
-        executeCommand(args, usbFd, null);
+        executeCommand(args, usbFd, null, context.getFilesDir());
+    }
+
+    public void executeCommand(String[] args, int usbFd, Runnable beforeStart) {
+        executeCommand(args, usbFd, beforeStart, context.getFilesDir());
     }
 
     /**
      * Executes minipro after running an optional pre-flight action on the same
-     * background thread. Used by the Antibrick Vault to snapshot the previous
-     * rom.bin before a read overwrites it.
+     * background thread, using the given working directory (the interactive
+     * terminal can cd into workspace subfolders).
      */
-    public void executeCommand(String[] args, int usbFd, Runnable beforeStart) {
+    public void executeCommand(String[] args, int usbFd, Runnable beforeStart, File requestedWorkingDir) {
+        final File workDir = (requestedWorkingDir != null && requestedWorkingDir.isDirectory())
+                ? requestedWorkingDir : context.getFilesDir();
         executor.execute(() -> {
             if (beforeStart != null) {
                 try {
@@ -148,7 +154,7 @@ public class MiniproExecutor {
                     callback.onProcessStarted();
 
                     // Start process natively to prevent ProcessBuilder from closing the file descriptor
-                    int[] processInfo = startNativeProcess(miniproBin.getAbsolutePath(), commandArgs, fdToPass, ldPath, miniproDataPath, filesDir.getAbsolutePath());
+                    int[] processInfo = startNativeProcess(miniproBin.getAbsolutePath(), commandArgs, fdToPass, ldPath, miniproDataPath, workDir.getAbsolutePath());
                     if (processInfo == null || processInfo[0] <= 0) {
                         callback.log(context.getString(R.string.str_error_starting_process));
                         callback.onProcessFinished(-1, args);

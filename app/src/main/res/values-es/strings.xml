@@ -24,7 +24,7 @@
     <string name="str_comparar_hex">Comparar Binarios</string>
     <string name="str_pinouts_de_hard">Pinouts de Hardware</string>
     <string name="str_cargando_archiv">Cargando archivo…</string>
-    <string name="str_seleccionar_dir">Ruta de Guardado y Carga</string>
+    <string name="str_seleccionar_dir">Carpeta de trabajo</string>
     <string name="str_acerca_de">Acerca de y Licencias</string>
     <string name="str_acerca_de_titulo">Acerca de EEPROM Flasher</string>
     <string name="str_cancelar">Cancelar</string>
@@ -118,8 +118,8 @@
     <string name="str_err_no_data_read">Error: No hay datos leídos del chip aún.</string>
     <string name="str_use_read_chip_first">Usa \'Leer Chip\' primero para leer el contenido.</string>
     <string name="str_file_not_found">Error: El archivo \'%1$s\' no existe.</string>
-    <string name="str_export_dir_saved">Directorio de exportación configurado y guardado.</string>
-    <string name="str_export_dir_no_persist">Directorio configurado sin persistencia extendida.</string>
+    <string name="str_export_dir_saved">Carpeta de trabajo configurada y guardada.</string>
+    <string name="str_export_dir_no_persist">Carpeta configurada (sin persistencia extendida).</string>
     <string name="str_chip_configured">Chip configurado: %1$s</string>
     <string name="str_custom_chip_added">Chip personalizado agregado y seleccionado: %1$s</string>
     <string name="str_rom_deleted">Archivo de datos rom.bin eliminado.</string>
@@ -207,9 +207,9 @@
     <string name="str_billing_not_play_install">Las compras solo están disponibles en la versión instalada desde Google Play. Instala o actualiza la app desde Play Store para comprar Pro.</string>
 
     <!-- Pro access and status -->
-    <string name="menu_pro_mode">⭐ Modo Pro</string>
-    <string name="menu_pro_permanent">👑 Pro Permanente</string>
-    <string name="menu_pro_timer">⭐ Pro %1$s</string>
+    <string name="menu_pro_mode">Modo Pro</string>
+    <string name="menu_pro_permanent">Pro Permanente</string>
+    <string name="menu_pro_timer">Pro %1$s</string>
     <string name="pro_access_title">⭐ %1$s Pro</string>
     <string name="pro_access_subtitle">Desbloquea la suite técnica avanzada de %1$s</string>
     <string name="pro_feature_antibrick_vault">Bóveda Antibrick con copias automáticas antes de cada operación</string>
@@ -238,7 +238,7 @@
     <string name="pro_tools_hex_hint">El editor HEX con escritura está disponible tocando cualquier byte en el Visor Hexadecimal. El diff avanzado está en Comparar Binarios → menú.</string>
 
     <!-- Antibrick Vault -->
-    <string name="vault_title">🛡️ Bóveda Antibrick</string>
+    <string name="vault_title">Bóveda Antibrick</string>
     <string name="vault_empty">Aún no hay copias. Mientras Pro esté activo, se crea automáticamente una copia de rom.bin antes de leer, escribir o borrar.</string>
     <string name="vault_summary">%1$d copia(s) · %2$s usados</string>
     <string name="vault_create_now">Crear copia ahora</string>
@@ -263,7 +263,7 @@
     <string name="vault_restored_to_rom">[BÓVEDA] Copia restaurada en rom.bin: %1$s</string>
 
     <!-- Integrity checker -->
-    <string name="integrity_title">🔐 Verificador de Integridad</string>
+    <string name="integrity_title">Verificador de Integridad</string>
     <string name="integrity_error">No se pudieron calcular los hashes: %1$s</string>
     <string name="integrity_file">Archivo: %1$s</string>
     <string name="integrity_size">Tamaño: %1$d bytes</string>
@@ -279,7 +279,7 @@
     <string name="report_copy">Copiar</string>
     <string name="report_copied">Informe copiado al portapapeles.</string>
     <string name="report_save">Guardar .txt</string>
-    <string name="report_title_technical">📄 Informe Técnico</string>
+    <string name="report_title_technical">Informe Técnico</string>
     <string name="report_preparing">Generando informe técnico…</string>
     <string name="report_saved">Informe guardado: %1$s</string>
     <string name="report_save_error">No se pudo guardar el informe: %1$s</string>
@@ -304,8 +304,8 @@
     <string name="report_footer">Generado por EEPROM Flasher. Verifica el SHA-256 antes de grabar.</string>
 
     <!-- Advanced diff -->
-    <string name="diff_menu_analysis">⭐ Análisis por sectores (Pro)</string>
-    <string name="diff_menu_report">⭐ Exportar informe (Pro)</string>
+    <string name="diff_menu_analysis">Análisis por sectores (Pro)</string>
+    <string name="diff_menu_report">Exportar informe (Pro)</string>
     <string name="diff_analysis_title">⭐ Análisis de Diferencias</string>
     <string name="diff_analysis_no_data">Carga ambos archivos antes de ejecutar el análisis.</string>
     <string name="diff_analysis_header">COMPARACIÓN BINARIA — ANÁLISIS AVANZADO</string>
@@ -345,7 +345,7 @@
     <string name="hex_menu_save">Guardar copia</string>
     <string name="hex_menu_save_count">Guardar copia (%1$d cambios)</string>
     <string name="hex_menu_apply_rom">Aplicar a rom.bin</string>
-    <string name="hex_menu_integrity">⭐ Verificar integridad</string>
+    <string name="hex_menu_integrity">Verificar integridad</string>
     <string name="hex_saved">Volcado editado guardado: %1$s</string>
     <string name="hex_save_error">No se pudo guardar el volcado: %1$s</string>
     <string name="hex_apply_confirm_title">Aplicar cambios a rom.bin</string>
@@ -391,4 +391,99 @@ Tinaquillo, Cojedes, Venezuela<br/>
 <b>Repositorio del Proyecto:</b><br/>
 <a href="https://github.com/Danielk10/Lector-De-Memorias">GitHub: Danielk10/Lector-De-Memorias</a>
 ]]></string>
+
+    <!-- Minipro foreground service notification -->
+    <string name="minipro_notification_channel">Operaciones de minipro</string>
+    <string name="minipro_notification_channel_description">Mantiene minipro en primer plano para que Android no detenga lecturas, escrituras, verificaciones o borrados largos</string>
+    <string name="minipro_notification_title">Operación de minipro</string>
+    <string name="minipro_notification_running">Minipro está en ejecución. Mantén conectado el programador.</string>
+    <string name="minipro_notification_reading">Leyendo chip... Mantén conectado el programador.</string>
+    <string name="minipro_notification_writing">Escribiendo chip... No desconectes el programador.</string>
+    <string name="minipro_notification_verifying">Verificando chip... Mantén conectado el programador.</string>
+    <string name="minipro_notification_erasing">Borrando chip... No desconectes el programador.</string>
+
+    <!-- Interactive terminal -->
+    <string name="terminal_welcome">Terminal de EEPROM Flasher — escribe \'help\' para ver los comandos.</string>
+    <string name="terminal_hint">minipro -p 24LC256 -r dump.bin · help</string>
+    <string name="terminal_prompt">$</string>
+    <string name="terminal_cd_prev">Comando anterior</string>
+    <string name="terminal_cd_next">Comando siguiente</string>
+    <string name="terminal_cd_left">Mover cursor a la izquierda</string>
+    <string name="terminal_cd_right">Mover cursor a la derecha</string>
+    <string name="terminal_cd_tab">Insertar tabulador</string>
+    <string name="terminal_cd_delete">Borrar carácter</string>
+    <string name="terminal_cd_paste">Pegar</string>
+    <string name="terminal_cd_copy">Copiar registro</string>
+    <string name="terminal_cd_abort">Abortar proceso</string>
+    <string name="terminal_cd_send">Enviar comando</string>
+    <string name="terminal_cd_clear">Limpiar terminal</string>
+    <string name="terminal_controls_show">Mostrar controles</string>
+    <string name="terminal_controls_hide">Ocultar controles</string>
+    <string name="terminal_interactive_not_supported">El comando interactivo \'%1$s\' no es compatible con esta terminal integrada. Usa una opción no interactiva o redirige su entrada.</string>
+    <string name="terminal_shell_aborted">Comando abortado por el usuario.</string>
+    <string name="str_terminal_usage_file">Uso: %1$s &lt;archivo&gt;</string>
+    <string name="str_terminal_no_chip">Error: especifica primero un modelo de chip, ej. 24LC256.</string>
+    <string name="str_terminal_file_missing">Error: el archivo \'%1$s\' no existe.</string>
+    <string name="str_terminal_invalid_filename">Nombre de archivo inválido.</string>
+    <string name="str_terminal_bootloader_blocked">Error: el programador está en modo bootloader.</string>
+    <string name="str_programmer_configured">Programador seleccionado: %1$s</string>
+    <string name="str_operation_in_progress">Ya hay una operación en curso. Espera a que termine o pulsa Abortar.</string>
+
+    <!-- Terminal file commands i18n -->
+    <string name="ad_badge">Anuncio</string>
+    <string name="ad_icon_desc">Icono de anuncio</string>
+    <string name="terminal_error">Error: %1$s</string>
+    <string name="terminal_command_not_found">Comando no encontrado: %1$s. Escribe \'help\' para ver los comandos.</string>
+    <string name="terminal_sh_error">sh: %1$s</string>
+    <string name="terminal_err_invalid_directory">Error: Directorio no válido: %1$s</string>
+    <string name="terminal_ls_cannot_access">ls: no se puede acceder a \'%1$s\': No existe el archivo o directorio</string>
+    <string name="terminal_empty_dir">(vacío)</string>
+    <string name="terminal_dir_label">&lt;DIR&gt;</string>
+    <string name="terminal_usage_cat">Uso: cat &lt;archivo&gt; [archivo...]</string>
+    <string name="terminal_cat_not_found">cat: %1$s: No existe el archivo o directorio</string>
+    <string name="terminal_cat_too_large">cat: %1$s: Archivo demasiado grande (máx. 2 MB)</string>
+    <string name="terminal_cat_error">cat: %1$s: %2$s</string>
+    <string name="terminal_usage_touch">Uso: touch &lt;archivo&gt; [archivo...]</string>
+    <string name="terminal_touch_permission_denied">touch: \'%1$s\': Permiso denegado</string>
+    <string name="terminal_touch_updated">Fecha actualizada: %1$s</string>
+    <string name="terminal_touch_update_failed">touch: no se pudo actualizar %1$s</string>
+    <string name="terminal_touch_created">Archivo creado: %1$s</string>
+    <string name="terminal_touch_create_failed">Error al crear el archivo: %1$s</string>
+    <string name="terminal_usage_mkdir">Uso: mkdir [-p] &lt;directorio&gt; [directorio...]</string>
+    <string name="terminal_mkdir_permission_denied">mkdir: \'%1$s\': Permiso denegado</string>
+    <string name="terminal_mkdir_already_exists">Error: Ya existe: %1$s</string>
+    <string name="terminal_mkdir_created">Directorio creado: %1$s</string>
+    <string name="terminal_mkdir_create_failed">Error al crear el directorio: %1$s</string>
+    <string name="terminal_usage_rm">Uso: rm [-r|-rf] &lt;ruta&gt; [ruta...]</string>
+    <string name="terminal_err_path_escapes">Error: La ruta escapa del espacio de trabajo: %1$s</string>
+    <string name="terminal_err_not_found">Error: No encontrado: %1$s</string>
+    <string name="terminal_err_protected_path">Error: Ruta protegida: %1$s</string>
+    <string name="terminal_err_is_directory">Error: Es un directorio (usa rm -rf): %1$s</string>
+    <string name="terminal_deleted_recursively">Eliminado recursivamente: %1$s</string>
+    <string name="terminal_deleted">Eliminado: %1$s</string>
+    <string name="terminal_err_delete_failed">Error al eliminar: %1$s</string>
+    <string name="terminal_usage_cp">Uso: cp [-r] &lt;origen&gt; [origen...] &lt;destino&gt;</string>
+    <string name="terminal_err_invalid_destination">Error: Destino no válido: %1$s</string>
+    <string name="terminal_err_target_not_directory">Error: El destino no es un directorio: %1$s</string>
+    <string name="terminal_err_cannot_create_dir">Error: No se puede crear el directorio: %1$s</string>
+    <string name="terminal_err_source_not_found">Error: Origen no encontrado: %1$s</string>
+    <string name="terminal_err_cannot_copy_dirs">Error: No se pueden copiar directorios (usa cp -r): %1$s</string>
+    <string name="terminal_err_cannot_copy_into_itself">Error: No se puede copiar \'%1$s\' dentro de sí mismo</string>
+    <string name="terminal_copied">Copiado: %1$s -&gt; %2$s</string>
+    <string name="terminal_err_copy_failed">Error al copiar el archivo: %1$s</string>
+    <string name="terminal_usage_mv">Uso: mv &lt;origen&gt; [origen...] &lt;destino&gt;</string>
+    <string name="terminal_moved">Movido: %1$s -&gt; %2$s</string>
+    <string name="terminal_err_move_failed">Error al mover: %1$s</string>
+    <string name="terminal_usage_echo">Uso: echo &lt;texto&gt; [&gt; archivo | &gt;&gt; archivo]</string>
+    <string name="terminal_err_path_escapes_protected">Error: La ruta escapa del espacio de trabajo o está protegida: %1$s</string>
+    <string name="terminal_appended_to">Añadido a %1$s</string>
+    <string name="terminal_written_to">Escrito en %1$s</string>
+    <string name="terminal_err_write_file">Error al escribir el archivo: %1$s</string>
+    <string name="terminal_history_empty">(sin historial)</string>
+    <string name="terminal_chip_current">[CHIP] %1$s</string>
+    <string name="terminal_chip_auto">auto</string>
+    <string name="terminal_programmer_current">[PROGRAMADOR] %1$s</string>
+    <string name="str_file_default_name">archivo</string>
+    <string name="terminal_help">======================================================\n  Terminal EEPROM Flasher - Comandos disponibles\n======================================================\n\nCOMANDOS DE ARCHIVOS (sandbox ~ = espacio de trabajo):\n  pwd                          Mostrar directorio actual\n  ls [-a] [ruta...]            Listar archivos y directorios\n  cd [ruta]                    Cambiar de directorio (~ para inicio)\n  cat &lt;archivo...&gt;             Mostrar contenido de archivos de texto\n  touch &lt;archivo...&gt;           Crear archivo vacío o actualizar fecha\n  mkdir [-p] &lt;dir...&gt;          Crear directorio(s)\n  cp [-r] &lt;origen...&gt; &lt;dest&gt;   Copiar archivo(s) o directorio(s)\n  mv &lt;origen...&gt; &lt;dest&gt;        Mover o renombrar\n  rm / del [-r|-rf] &lt;ruta...&gt;  Eliminar archivo(s) o directorio(s)\n  echo &lt;texto&gt; [&gt; archivo]     Imprimir o escribir texto (&gt;&gt; para añadir)\n  clear / cls                  Limpiar la pantalla\n  history                      Ver comandos anteriores\n  help / ?                     Mostrar esta ayuda\n\nCOMANDOS MINIPRO:\n  minipro &lt;argumentos&gt;         Ejecuta minipro con cualquier parámetro nativo\n  read &lt;archivo&gt;               Leer chip al archivo indicado (-r)\n  write &lt;archivo&gt;              Escribir archivo en el chip (-w)\n  verify &lt;archivo&gt;             Verificar chip contra archivo (-m)\n  erase                        Borrar chip (-E)\n  probe                        Autodetectar SPI 25xx (-a 8)\n  chip [modelo]                Ver o fijar el modelo de chip\n  programmer [modelo]          Ver o fijar el programador (TL866II+, T48...)\n  Se aceptan todos los parámetros nativos de minipro: -l, -L, -q, -k, -d, -D,\n  -r, -w, -m, -E, -a, -c, -b, -z, -e, -f, -o, --infoic, --logicic...\n  Las opciones nativas de protección del chip (-P/--protect, -u/--unprotect)\n  están disponibles como parte de minipro.\n\nHERRAMIENTAS DE LA APP:\n  vault                        Abrir Bóveda Antibrick (Pro)\n  integrity                    Verificar integridad del volcado (Pro)\n  report                       Generar informe técnico (Pro)\n  hex                          Abrir visor/editor HEX (edición Pro)\n  diff                         Abrir comparador de binarios (diff avanzado Pro)\n  pro                          Abrir acceso a funciones Pro\n\nOTROS COMANDOS NATIVOS:\n  Herramientas del shell de Android (grep, wc, sha256sum...) y\n  tuberías/redirecciones (|, &gt;, ;, &amp;&amp;).\n  Los comandos interactivos/TUI (vi, top, less, sh interactivo, logcat\n  sin -d) se rechazan y stdin se redirige a /dev/null.\n\nEJEMPLOS:\n  ls\n  read backup.bin\n  write rom.bin\n  minipro -p 24LC256 -r dump.bin\n  programmer TL866II+\n  help\n======================================================</string>
+    <string name="str_no_file_manager">No se encontró ningún gestor de archivos. Por favor instala uno (ej. Archivos de Google) e intenta de nuevo.</string>
 </resources>

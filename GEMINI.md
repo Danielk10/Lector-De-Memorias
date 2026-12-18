@@ -25,10 +25,22 @@ El proyecto utiliza Gradle para compilar tanto versiones de depuración como de 
   ```bash
   ./gradlew assembleRelease
   ```
+* **Compilar APK de demostración (solo para grabar el video de la notificación, sin hardware):**
+  ```bash
+  ./gradlew assembleDemo
+  ```
+  La emulación de chip/programador vive exclusivamente en `app/src/demo/java/com/diamon/mini/core/ChipEmulation.java`; las variantes `release` y `debug` compilan el stub de `app/src/*/java/com/diamon/mini/core/ChipEmulation.java` y no incluyen ninguna emulación.
 * **Compilar Android App Bundle (AAB para Google Play):**
   ```bash
   ./gradlew bundleRelease
   ```
+
+## 2.1 Terminal y servicio en primer plano
+
+- La terminal (`TerminalExecutor`) trabaja en el espacio de trabajo privado (`~` = `filesDir`) con comandos de archivos, shell de Android, tuberías/redirecciones, historial y atajos nativos de `minipro`.
+- La terminal también expone las herramientas de la app: `vault`, `integrity` y `report` (Pro, con `handleProFeature`), `hex`, `diff` y `pro`.
+- Las operaciones nativas de `minipro` usan `MiniproOperationService` (servicio en primer plano con notificación persistente) y solicitan `POST_NOTIFICATIONS` en Android 13+.
+- El permiso y el contrato del servicio están documentados en `politicasdeprivacidad.html` y `terminos-servicio-eeprom-flasher.html`.
 
 ## 3. Ubicación de Archivos de Salida
 
@@ -36,6 +48,7 @@ Para mantener limpio el árbol de trabajo del proyecto y no saturar el almacenam
 
 * **APK Release:** `/tmp/mini/outputs/apk/release/app-release.apk`
 * **Bundle Release (AAB):** `/tmp/mini/outputs/bundle/release/app-release.aab`
+* **APK Demo (emulación):** `/tmp/mini/outputs/apk/demo/app-demo.apk`
 
 ## 3.1 Recompilación de binarios nativos (minipro y libusb)
 

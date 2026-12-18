@@ -53,7 +53,8 @@ El proyecto integra el motor nativo [minipro](https://gitlab.com/DavidGriffith/m
 | ⚖️ **Comparador de Binarios** | Comparador Diff con resaltado de discrepancias, porcentaje de cambio y conteo de bytes |
 | 🔌 **Diagramas de Pinouts** | Diagramas esquemáticos renderizados en Canvas para ZIF40, SOIC8, 24Cxx, 93Cxx, DIP32, ICSP, AVR ISP y PLCC32 |
 | 💾 **Exportación Segura** | Exportación de volcados leídos del chip mediante el Storage Access Framework |
-| 💻 **Terminal Integrada** | Consola en tiempo real con soporte de secuencias de escape, buffer optimizado y scroll fluido |
+| 💻 **Terminal Interactiva** | Consola local con comandos de archivos en sandbox, herramientas del shell de Android, tuberías/redirecciones, historial, portapapeles, cursor, tabulador, abortar y comandos nativos/atajos de `minipro` |
+| 🔔 **Servicio en Primer Plano** | Notificación persistente de estado durante lecturas, escrituras, verificaciones, borrados y autodetecciones de `minipro` para que Android no interrumpa la operación |
 | 📋 **Portapapeles Rápido** | Copia la salida completa de la consola con pulsación prolongada |
 | 🛡️ **Acerca de y Licencias** | Información técnica y reconocimiento de licencias de código abierto |
 
@@ -116,6 +117,16 @@ El proyecto integra el motor nativo [minipro](https://gitlab.com/DavidGriffith/m
 ```
 
 ---
+
+## 💻 Terminal Interactiva y Notificaciones
+
+- La terminal trabaja dentro del espacio de trabajo privado de la app (`~` = `filesDir`). Los directorios internos (`usr`, `bin`, `lib`, `share`, preferencias, bases de datos y archivos internos) quedan ocultos y protegidos.
+- Comandos de archivo: `pwd`, `ls`, `cd`, `cat`, `touch`, `mkdir`, `cp`, `mv`, `rm`/`del`, `echo`, `clear`, `history`, `help`.
+- Comandos nativos: `minipro <argumentos>` (cualquier opción nativa), además de atajos `read`, `write`, `verify`, `erase`, `probe`, `chip` y `programmer`.
+- Herramientas de la app desde la terminal: `vault` (Bóveda Antibrick, Pro), `integrity` (hashes, Pro), `report` (informe técnico, Pro), `hex` (visor/editor HEX), `diff` (comparador) y `pro` (acceso Pro). Las funciones Pro piden desbloqueo con compra permanente o pase de video.
+- Herramientas del shell de Android (`grep`, `wc`, `sha256sum`, etc.) y operadores `|`, `>`, `>>`, `;`, `&&` funcionan dentro del sandbox.
+- Los comandos interactivos/TUI (`vi`, `top`, `less`, `sh` sin `-c`, `logcat` sin `-d`, etc.) se rechazan y la entrada estándar de `minipro` se redirige a `/dev/null`.
+- Las operaciones nativas de `minipro` usan un servicio en primer plano (`MiniproOperationService`) con notificación persistente. En Android 13+ se solicita `POST_NOTIFICATIONS`.
 
 ## 🔧 Compilación y Construcción
 

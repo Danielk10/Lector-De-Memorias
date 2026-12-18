@@ -9,10 +9,14 @@ import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -39,6 +43,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -58,7 +63,9 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.diamon.mini.ads.InterstitialAdManager;
+import com.diamon.mini.core.ChipEmulation;
 import com.diamon.mini.core.MiniproExecutor;
+import com.diamon.mini.core.MiniproOperationService;
 import com.diamon.mini.core.ProgrammerModel;
 import com.diamon.mini.core.UsbController;
 import com.diamon.mini.billing.BillingManager;
@@ -66,6 +73,7 @@ import com.diamon.mini.pro.ProAccessDialog;
 import com.diamon.mini.pro.ProPassManager;
 import com.diamon.mini.pro.ProToolsDialog;
 import com.diamon.mini.report.TechnicalReport;
+import com.diamon.mini.terminal.TerminalExecutor;
 import com.diamon.mini.ui.IntegrityDialog;
 import com.diamon.mini.ui.ReportDialog;
 import com.diamon.mini.ui.views.LogScrollView;
@@ -82,6 +90,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -93,6 +102,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String TAG = "MiniproApp";
     private static final String PREFS = "minipro_prefs";
     private static final String KEY_EXPORT_URI = "export_uri";
+    private static final String KEY_WORKING_DIR = "working_dir";
     private static final String KEY_LAST_READ_FILE = "last_read_file";
     private static final String KEY_LAST_VERSION = "last_version_code";
     private static final String KEY_SELECTED_CHIP = "selected_chip_model";
@@ -105,6 +115,8 @@ public class MainActivity extends AppCompatActivity {
 
     private UsbController usbController;
     private MiniproExecutor miniproExecutor;
+    private MiniproExecutor.Callback miniproCallback;
+    private TerminalExecutor terminalExecutor;
     private volatile boolean programmerInBootloader = false;
 
     // UI
@@ -113,14 +125,28 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvStatus, tvLog, tvLoadingText, tvOperationStatus;
     private Spinner spinnerDevices;
     private Button btnConnect, btnRead, btnWrite, btnImport, btnExport;
-    private Button btnRunCustomCommand, btnClearLogs, btnQuickClear, btnEraseChip, btnAbort, btnVerify;
+    private Button btnQuickClear, btnEraseChip, btnVerify;
     private Button btnSearchChip, btnAutodetectChip;
     private FrameLayout bannerContainer;
     private AdView adViewBanner;
     private View nativeAdCard;
     private NativeAdView nativeAdView;
     private NativeAd currentNativeAd;
-    private EditText etCustomCommand, etChipModel;
+    private EditText etChipModel;
+
+    // Terminal interactiva
+    private ImageButton btnAbort, btnSend, btnHistoryPrev, btnHistoryNext;
+    private ImageButton btnArrowLeft, btnArrowRight, btnTab, btnDelete;
+    private ImageButton btnPaste, btnCopyLog, btnTerminalClear, btnToggleControls;
+    private EditText etCommand;
+    private TextView tvPrompt;
+    private LinearLayout layoutControls;
+    private View scrollControls, appBarLayout, terminalToolbar, layoutCommandInput;
+    private int lastImeBottom = 0;
+    private int historyIndex = -1;
+    private String historyDraft = "";
+    private volatile File operationWorkingDir;
+    private volatile String miniproNotificationText;
 
     // Control de reintentos de anuncios. Un "No fill" no se reintenta: repetir
     // la petición sin inventario solo empeora la entrega (mismo criterio que
@@ -265,11 +291,13 @@ public class MainActivity extends AppCompatActivity {
                             getContentResolver().takePersistableUriPermission(treeUri,
                                     Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
                             getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                                    .putString(KEY_EXPORT_URI, treeUri.toString()).apply();
+                                    .putString(KEY_EXPORT_URI, treeUri.toString())
+                                    .putString(KEY_WORKING_DIR, treeUri.toString()).apply();
                             log(getString(R.string.str_export_dir_saved));
                         } catch (Exception e) {
                             getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                                    .putString(KEY_EXPORT_URI, treeUri.toString()).apply();
+                                    .putString(KEY_EXPORT_URI, treeUri.toString())
+                                    .putString(KEY_WORKING_DIR, treeUri.toString()).apply();
                             log(getString(R.string.str_export_dir_no_persist));
                         }
                     }
@@ -291,13 +319,16 @@ public class MainActivity extends AppCompatActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_main);
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 101);
+            }
+        }
+
         androidx.appcompat.widget.Toolbar toolbar = findViewById(R.id.toolbar);
         if (toolbar != null) {
             setSupportActionBar(toolbar);
-        }
-        View vistaPrincipal = findViewById(R.id.main);
-        if (vistaPrincipal != null) {
-            aplicarWindowInsets(vistaPrincipal);
         }
         ocultarBarrasSistema();
 
@@ -321,14 +352,35 @@ public class MainActivity extends AppCompatActivity {
         btnExport = findViewById(R.id.btnExport);
         btnQuickClear = findViewById(R.id.btnQuickClear);
         btnEraseChip = findViewById(R.id.btnEraseChip);
-        btnRunCustomCommand = findViewById(R.id.btnRunCustomCommand);
-        btnClearLogs = findViewById(R.id.btnClearLogs);
-        btnAbort = findViewById(R.id.btnAbort);
-        etCustomCommand = findViewById(R.id.etCustomCommand);
         etChipModel = findViewById(R.id.etChipModel);
         bannerContainer = findViewById(R.id.bannerContainer);
         nativeAdCard = findViewById(R.id.nativeAdCard);
         nativeAdView = findViewById(R.id.nativeAdView);
+
+        appBarLayout = findViewById(R.id.appBarLayout);
+        layoutControls = findViewById(R.id.layoutControls);
+        scrollControls = findViewById(R.id.scrollControls);
+        terminalToolbar = findViewById(R.id.terminalToolbar);
+        layoutCommandInput = findViewById(R.id.layoutCommandInput);
+        etCommand = findViewById(R.id.etCommand);
+        tvPrompt = findViewById(R.id.tvPrompt);
+        btnSend = findViewById(R.id.btnSend);
+        btnAbort = findViewById(R.id.btnAbort);
+        btnToggleControls = findViewById(R.id.btnToggleControls);
+        btnHistoryPrev = findViewById(R.id.btnHistoryPrev);
+        btnHistoryNext = findViewById(R.id.btnHistoryNext);
+        btnArrowLeft = findViewById(R.id.btnArrowLeft);
+        btnArrowRight = findViewById(R.id.btnArrowRight);
+        btnTab = findViewById(R.id.btnTab);
+        btnDelete = findViewById(R.id.btnDelete);
+        btnPaste = findViewById(R.id.btnPaste);
+        btnCopyLog = findViewById(R.id.btnCopyLog);
+        btnTerminalClear = findViewById(R.id.btnTerminalClear);
+
+        View vistaPrincipal = findViewById(R.id.main);
+        if (vistaPrincipal != null) {
+            aplicarWindowInsets(vistaPrincipal);
+        }
 
         initPro();
 
@@ -469,7 +521,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Initialize MiniPro Executor
-        miniproExecutor = new MiniproExecutor(this, new MiniproExecutor.Callback() {
+        miniproCallback = new MiniproExecutor.Callback() {
             @Override
             public void log(String message) {
                 MainActivity.this.log(message);
@@ -495,6 +547,7 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onProcessFinished(int exitCode, String[] args) {
+                MiniproOperationService.stop(MainActivity.this.getApplicationContext());
                 runOnUiThread(() -> {
                     if (btnAbort != null) btnAbort.setVisibility(View.GONE);
                 });
@@ -508,8 +561,17 @@ public class MainActivity extends AppCompatActivity {
                 if (exitCode == 0) {
                     for (int i = 0; i < args.length; i++) {
                         if ("-r".equals(args[i]) && i + 1 < args.length) {
+                            String rawOut = args[i + 1];
+                            File outFile = new File(rawOut);
+                            if (!outFile.isAbsolute()) {
+                                File base = (operationWorkingDir != null
+                                        && operationWorkingDir.isDirectory())
+                                        ? operationWorkingDir : getFilesDir();
+                                outFile = new File(base, rawOut);
+                            }
+                            String rel = toWorkspaceRelative(outFile);
+                            lastReadFile = (rel != null && !rel.isEmpty()) ? rel : rawOut;
                             hasReadData = true;
-                            lastReadFile = args[i + 1];
                             SharedPreferences.Editor editor = getSharedPreferences(PREFS, MODE_PRIVATE).edit();
                             editor.putString("bios_source", getString(R.string.str_read_from_chip, getSelectedChip()));
                             editor.putString(KEY_LAST_READ_FILE, lastReadFile);
@@ -557,9 +619,12 @@ public class MainActivity extends AppCompatActivity {
                     }
                 }
             }
-        });
+        };
+        miniproExecutor = new MiniproExecutor(this, miniproCallback);
 
         setupLogCopySupport();
+        setupTerminalControls();
+        applyDemoModeIfNeeded();
 
         log(getString(R.string.str_app_started));
         log("EEPROM Flasher v" + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")");
@@ -690,7 +755,19 @@ public class MainActivity extends AppCompatActivity {
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             intent.setType("*/*");
-            fileOpenLauncher.launch(intent);
+            applyInitialWorkingUri(intent);
+            try {
+                fileOpenLauncher.launch(intent);
+            } catch (android.content.ActivityNotFoundException e) {
+                Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
+                fallback.addCategory(Intent.CATEGORY_OPENABLE);
+                fallback.setType("*/*");
+                try {
+                    fileOpenLauncher.launch(fallback);
+                } catch (android.content.ActivityNotFoundException e2) {
+                    Toast.makeText(this, R.string.str_no_file_manager, Toast.LENGTH_LONG).show();
+                }
+            }
         });
 
         btnExport.setOnClickListener(v -> {
@@ -709,7 +786,20 @@ public class MainActivity extends AppCompatActivity {
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             intent.setType("application/octet-stream");
             intent.putExtra(Intent.EXTRA_TITLE, exportName);
-            fileSaveLauncher.launch(intent);
+            applyInitialWorkingUri(intent);
+            try {
+                fileSaveLauncher.launch(intent);
+            } catch (android.content.ActivityNotFoundException e) {
+                Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
+                fallback.addCategory(Intent.CATEGORY_OPENABLE);
+                fallback.setType("application/octet-stream");
+                fallback.putExtra(Intent.EXTRA_TITLE, exportName);
+                try {
+                    fileSaveLauncher.launch(fallback);
+                } catch (android.content.ActivityNotFoundException e2) {
+                    Toast.makeText(this, R.string.str_no_file_manager, Toast.LENGTH_LONG).show();
+                }
+            }
         });
 
         btnEraseChip.setOnClickListener(v -> {
@@ -729,28 +819,6 @@ public class MainActivity extends AppCompatActivity {
         });
 
         btnQuickClear.setOnClickListener(v -> clearTransientRomState(true));
-
-        btnRunCustomCommand.setOnClickListener(v -> {
-            String rawCommand = etCustomCommand.getText() == null ? "" :
-                    etCustomCommand.getText().toString().trim();
-            if (rawCommand.isEmpty()) {
-                log(getString(R.string.str_log_write_command_help));
-                return;
-            }
-            executeCustomCommand(rawCommand);
-        });
-
-        btnClearLogs.setOnClickListener(v -> {
-            synchronized (consoleLines) {
-                consoleLines.clear();
-                currentLineIndex = -1;
-                cursorAtStartOfLine = false;
-            }
-            tvLog.setText("");
-            log(getString(R.string.str_log_terminal_reset));
-        });
-
-        btnAbort.setOnClickListener(v -> miniproExecutor.abort());
     }
 
     // ────────── Pro / Billing / Vault ───────────────────────────────────────
@@ -1034,7 +1102,7 @@ public class MainActivity extends AppCompatActivity {
             proItem.setTitle(getString(R.string.menu_pro_timer, timerStr));
             if (tvTimer != null) {
                 tvTimer.setVisibility(View.VISIBLE);
-                tvTimer.setText("Pro " + timerStr);
+                tvTimer.setText(getString(R.string.menu_pro_timer, timerStr));
             }
         } else {
             proItem.setTitle(R.string.menu_pro_mode);
@@ -1091,7 +1159,12 @@ public class MainActivity extends AppCompatActivity {
             return true;
         } else if (id == R.id.action_select_dir) {
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-            directoryPickerLauncher.launch(intent);
+            applyInitialWorkingUri(intent);
+            try {
+                directoryPickerLauncher.launch(intent);
+            } catch (android.content.ActivityNotFoundException e) {
+                Toast.makeText(this, R.string.str_no_file_manager, Toast.LENGTH_LONG).show();
+            }
             return true;
         } else if (id == R.id.action_about) {
             showAboutDialog();
@@ -1115,6 +1188,16 @@ public class MainActivity extends AppCompatActivity {
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    private void applyInitialWorkingUri(Intent intent) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        String savedDir = getSharedPreferences(PREFS, MODE_PRIVATE)
+                .getString(KEY_WORKING_DIR, null);
+        if (savedDir != null && !savedDir.isEmpty()) {
+            intent.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,
+                    Uri.parse(savedDir));
+        }
     }
 
     // ────────── Chip Selection Dialog & Search ───────────────────────────────
@@ -1569,10 +1652,16 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void executeMinipro(String... args) {
+        executeMinipro(getFilesDir(), args);
+    }
+
+    private void executeMinipro(File workDir, String... args) {
         if (programmerInBootloader) {
             log(getString(R.string.str_bootloader_blocked));
             return;
         }
+        final File dir = (workDir != null && workDir.isDirectory()) ? workDir : getFilesDir();
+        operationWorkingDir = dir;
         Runnable snapshot = null;
         String operation = detectVaultOperation(args);
         if (operation != null && isProActive()) {
@@ -1580,42 +1669,388 @@ public class MainActivity extends AppCompatActivity {
             final String chip = getSelectedChip();
             snapshot = () -> autoSnapshot(operationName, chip);
         }
-        miniproExecutor.executeCommand(args, usbController.getCurrentFd(), snapshot);
-    }
-
-    private void executeCustomCommand(String raw) {
-        String command = raw.trim();
-        if (command.startsWith("minipro ")) {
-            command = command.substring(8).trim();
-        } else if (command.equals("minipro")) {
-            command = "";
+        miniproNotificationText = describeMiniproOperation(args);
+        if (shouldUseForegroundService(args)) {
+            MiniproOperationService.start(this, miniproNotificationText);
         }
-
-        if (command.isEmpty()) {
-            executeMinipro();
+        if (ChipEmulation.isEnabled()) {
+            if (!ChipEmulation.execute(this, args, dir, snapshot, miniproCallback)) {
+                MiniproOperationService.stop(getApplicationContext());
+                log(getString(R.string.str_operation_in_progress));
+            }
             return;
         }
+        miniproExecutor.executeCommand(args, usbController.getCurrentFd(), snapshot, dir);
+    }
 
-        List<String> args = new ArrayList<>();
-        StringBuilder current = new StringBuilder();
-        boolean inQuotes = false;
-        for (char c : command.toCharArray()) {
-            if (c == '"' || c == '\'') {
-                inQuotes = !inQuotes;
-            } else if (c == ' ' && !inQuotes) {
-                if (current.length() > 0) {
-                    args.add(current.toString());
-                    current.setLength(0);
-                }
-            } else {
-                current.append(c);
+    private boolean shouldUseForegroundService(String[] args) {
+        if (args == null) return false;
+        for (String arg : args) {
+            if ("-r".equals(arg) || "--read".equals(arg)
+                    || "-w".equals(arg) || "--write".equals(arg)
+                    || "-m".equals(arg) || "--verify".equals(arg)
+                    || "-E".equals(arg) || "--erase".equals(arg)
+                    || "-a".equals(arg) || "--auto_detect".equals(arg)
+                    || "-b".equals(arg) || "--blank_check".equals(arg)
+                    || "-D".equals(arg) || "--read_id".equals(arg)
+                    || "-z".equals(arg) || "--pin_check".equals(arg)
+                    || "-T".equals(arg) || "--logic_test".equals(arg)
+                    || "-t".equals(arg) || "--hardware_check".equals(arg)
+                    || "-F".equals(arg) || "--update".equals(arg)) {
+                return true;
             }
         }
-        if (current.length() > 0) {
-            args.add(current.toString());
-        }
+        return false;
+    }
 
-        // Si es una consulta de listado o búsqueda sin programador conectado y sin -q explícito, inyectar -q
+    private String describeMiniproOperation(String[] args) {
+        if (args != null) {
+            for (int i = 0; i < args.length; i++) {
+                String arg = args[i];
+                if ("-r".equals(arg) || "--read".equals(arg)) {
+                    return getString(R.string.minipro_notification_reading);
+                }
+                if ("-w".equals(arg) || "--write".equals(arg)) {
+                    return getString(R.string.minipro_notification_writing);
+                }
+                if ("-m".equals(arg) || "--verify".equals(arg)) {
+                    return getString(R.string.minipro_notification_verifying);
+                }
+                if ("-E".equals(arg) || "--erase".equals(arg)) {
+                    return getString(R.string.minipro_notification_erasing);
+                }
+            }
+        }
+        return getString(R.string.minipro_notification_running);
+    }
+
+
+    private void applyDemoModeIfNeeded() {
+        if (!ChipEmulation.isEnabled()) {
+            return;
+        }
+        if (btnAutodetectChip != null) btnAutodetectChip.setEnabled(true);
+        if (btnVerify != null) btnVerify.setEnabled(true);
+        if (btnRead != null) btnRead.setEnabled(true);
+        if (btnWrite != null) btnWrite.setEnabled(true);
+        if (btnEraseChip != null) btnEraseChip.setEnabled(true);
+        if (tvStatus != null) {
+            tvStatus.setText(getString(R.string.str_status_usb_connected, getSelectedDevice()));
+        }
+        if (getSelectedChip().isEmpty()) {
+            etChipModel.setText("24LC256");
+            saveSelectedChip("24LC256");
+        }
+        File demoRom = new File(getFilesDir(), "rom.bin");
+        if (!demoRom.exists() || demoRom.length() == 0) {
+            try (FileOutputStream fos = new FileOutputStream(demoRom)) {
+                byte[] data = new byte[32768];
+                for (int i = 0; i < data.length; i++) {
+                    data[i] = (byte) ((i * 31) & 0xFF);
+                }
+                fos.write(data);
+            } catch (Exception e) {
+                Log.w(TAG, "No se pudo crear rom.bin de demostración", e);
+            }
+        }
+    }
+
+    private void handleTerminalAppTool(String command) {
+        if (command == null) return;
+        switch (command) {
+            case "vault":
+                handleProFeature(this::showVaultDialog);
+                break;
+            case "integrity":
+                handleProFeature(this::showCurrentIntegrity);
+                break;
+            case "report":
+                handleProFeature(this::showTechnicalReport);
+                break;
+            case "hex":
+                if (!isProActive()) {
+                    InterstitialAdManager.preload(this);
+                }
+                startActivity(new Intent(this, HexViewerActivity.class));
+                break;
+            case "diff":
+                startActivity(new Intent(this, HexDiffActivity.class));
+                break;
+            case "pro":
+                showProDialog();
+                break;
+            default:
+                break;
+        }
+    }
+
+    // ────────── Terminal interactiva ────────────────────────────────────────
+
+    private void setupTerminalControls() {
+        terminalExecutor = new TerminalExecutor(this, new TerminalExecutor.Callback() {
+            @Override
+            public void onOutput(String text) {
+                logRaw(text);
+            }
+
+            @Override
+            public void onClearRequested() {
+                clearTerminalOutput();
+            }
+
+            @Override
+            public void onWorkingDirectoryChanged(File dir) {
+                updateTerminalPrompt();
+            }
+
+            @Override
+            public void onMiniproCommand(String[] tokens, File workingDir) {
+                handleTerminalMiniproCommand(tokens, workingDir);
+            }
+
+            @Override
+            public void onCommandFinished(int exitCode) {
+            }
+
+            @Override
+            public void onShellCommandStarted() {
+                if (btnAbort != null) btnAbort.setVisibility(View.VISIBLE);
+            }
+
+            @Override
+            public void onShellCommandFinished() {
+                if (btnAbort != null && (miniproExecutor == null || !miniproExecutor.isRunning())) {
+                    btnAbort.setVisibility(View.GONE);
+                }
+            }
+
+            @Override
+            public void onAppToolCommand(String command) {
+                handleTerminalAppTool(command);
+            }
+        });
+
+        if (btnAbort != null) {
+            btnAbort.setOnClickListener(v -> {
+                MiniproOperationService.stop(getApplicationContext());
+                ChipEmulation.abort();
+                if (terminalExecutor != null) {
+                    terminalExecutor.abortCurrentCommand();
+                }
+                if (!ChipEmulation.isEnabled()) {
+                    miniproExecutor.abort();
+                }
+            });
+        }
+        if (btnSend != null) btnSend.setOnClickListener(v -> submitTerminalCommand());
+        if (btnToggleControls != null) {
+            btnToggleControls.setOnClickListener(v -> toggleControlsVisibility());
+        }
+        if (etCommand != null) {
+            etCommand.setOnEditorActionListener((v, actionId, event) -> {
+                if (actionId == EditorInfo.IME_ACTION_SEND || actionId == EditorInfo.IME_ACTION_DONE
+                        || (event != null && event.getAction() == KeyEvent.ACTION_DOWN
+                        && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
+                    submitTerminalCommand();
+                    return true;
+                }
+                return false;
+            });
+            etCommand.setOnKeyListener((v, keyCode, event) -> {
+                if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                    if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                        navigateHistory(-1);
+                        return true;
+                    } else if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                        navigateHistory(1);
+                        return true;
+                    }
+                }
+                return false;
+            });
+        }
+        if (btnHistoryPrev != null) btnHistoryPrev.setOnClickListener(v -> navigateHistory(-1));
+        if (btnHistoryNext != null) btnHistoryNext.setOnClickListener(v -> navigateHistory(1));
+        if (btnArrowLeft != null) btnArrowLeft.setOnClickListener(v -> moveTerminalCursor(-1));
+        if (btnArrowRight != null) btnArrowRight.setOnClickListener(v -> moveTerminalCursor(1));
+        if (btnTab != null) btnTab.setOnClickListener(v -> performTerminalTab());
+        if (btnDelete != null) btnDelete.setOnClickListener(v -> backspaceTerminal());
+        if (btnPaste != null) btnPaste.setOnClickListener(v -> pasteToTerminal());
+        if (btnCopyLog != null) btnCopyLog.setOnClickListener(v -> copyLogToClipboard());
+        if (btnTerminalClear != null) btnTerminalClear.setOnClickListener(v -> clearTerminalOutput());
+        updateControlsToggleIcon();
+        updateTerminalPrompt();
+    }
+
+    private void updateControlsToggleIcon() {
+        if (btnToggleControls == null || layoutControls == null) return;
+        boolean visible = layoutControls.getVisibility() == View.VISIBLE;
+        btnToggleControls.setImageResource(visible
+                ? R.drawable.ic_controls_collapse : R.drawable.ic_controls_expand);
+        btnToggleControls.setContentDescription(getString(visible
+                ? R.string.terminal_controls_hide : R.string.terminal_controls_show));
+    }
+
+    private void updateTerminalPrompt() {
+        if (tvPrompt == null) return;
+        String path = terminalExecutor != null
+                ? terminalExecutor.getDisplayPath(terminalExecutor.getCurrentDir()) : "~";
+        tvPrompt.setText(path + " " + getString(R.string.terminal_prompt));
+    }
+
+    private void toggleControlsVisibility() {
+        if (layoutControls == null) return;
+        boolean show = layoutControls.getVisibility() != View.VISIBLE;
+        layoutControls.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (scrollControls != null) {
+            scrollControls.setVisibility(show ? View.VISIBLE : View.GONE);
+        }
+        updateControlsToggleIcon();
+        if (show) {
+            if (lastImeBottom > 0) {
+                View root = findViewById(R.id.main);
+                if (root != null) {
+                    root.post(() -> adjustControlsForIme(lastImeBottom, root));
+                }
+            }
+            if (etCommand != null) {
+                etCommand.clearFocus();
+                InputMethodManager imm =
+                        (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    imm.hideSoftInputFromWindow(etCommand.getWindowToken(), 0);
+                }
+            }
+        }
+    }
+
+    private void submitTerminalCommand() {
+        if (etCommand == null || terminalExecutor == null) return;
+        String cmd = etCommand.getText() == null ? "" : etCommand.getText().toString().trim();
+        if (cmd.isEmpty()) {
+            return;
+        }
+        etCommand.setText("");
+        historyIndex = -1;
+        historyDraft = "";
+        String prompt = tvPrompt != null && tvPrompt.getText() != null
+                ? tvPrompt.getText().toString() : getString(R.string.terminal_prompt);
+        log(prompt + " " + cmd);
+        terminalExecutor.execute(cmd);
+    }
+
+    private void navigateHistory(int direction) {
+        if (etCommand == null || terminalExecutor == null) return;
+        List<String> history = terminalExecutor.getHistory();
+        if (history.isEmpty()) {
+            return;
+        }
+        if (historyIndex == -1) {
+            historyIndex = history.size();
+            historyDraft = etCommand.getText() == null ? "" : etCommand.getText().toString();
+        }
+        int newIndex = historyIndex + direction;
+        if (newIndex < 0) {
+            newIndex = 0;
+        }
+        if (newIndex >= history.size()) {
+            historyIndex = -1;
+            etCommand.setText(historyDraft);
+            etCommand.setSelection(etCommand.getText() == null
+                    ? 0 : etCommand.getText().length());
+            return;
+        }
+        historyIndex = newIndex;
+        String command = history.get(historyIndex);
+        etCommand.setText(command);
+        etCommand.setSelection(command.length());
+    }
+
+    private void moveTerminalCursor(int delta) {
+        if (etCommand == null) return;
+        int start = Math.max(0, etCommand.getSelectionStart());
+        int end = Math.max(0, etCommand.getSelectionEnd());
+        int newPos;
+        if (start != end) {
+            newPos = delta < 0 ? Math.min(start, end) : Math.max(start, end);
+        } else {
+            newPos = Math.max(0, Math.min(start + delta, etCommand.length()));
+        }
+        etCommand.setSelection(newPos);
+    }
+
+    private void performTerminalTab() {
+        if (etCommand == null) return;
+        int start = Math.max(0, etCommand.getSelectionStart());
+        int end = Math.max(0, etCommand.getSelectionEnd());
+        if (start > end) {
+            int tmp = start;
+            start = end;
+            end = tmp;
+        }
+        etCommand.getText().replace(start, end, "    ");
+    }
+
+    private void backspaceTerminal() {
+        if (etCommand == null) return;
+        int start = Math.max(0, etCommand.getSelectionStart());
+        int end = Math.max(0, etCommand.getSelectionEnd());
+        if (start > end) {
+            int tmp = start;
+            start = end;
+            end = tmp;
+        }
+        if (start != end) {
+            etCommand.getText().delete(start, end);
+        } else if (start > 0) {
+            etCommand.getText().delete(start - 1, start);
+        }
+    }
+
+    private void pasteToTerminal() {
+        if (etCommand == null) return;
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard == null || !clipboard.hasPrimaryClip() || clipboard.getPrimaryClip() == null
+                || clipboard.getPrimaryClip().getItemCount() == 0) {
+            return;
+        }
+        CharSequence clip = clipboard.getPrimaryClip().getItemAt(0).getText();
+        if (clip == null) return;
+        int start = Math.max(0, etCommand.getSelectionStart());
+        int end = Math.max(0, etCommand.getSelectionEnd());
+        if (start > end) {
+            int tmp = start;
+            start = end;
+            end = tmp;
+        }
+        etCommand.getText().replace(start, end, clip.toString());
+    }
+
+    private void copyLogToClipboard() {
+        String logs = tvLog == null || tvLog.getText() == null ? "" : tvLog.getText().toString();
+        if (logs.trim().isEmpty()) {
+            return;
+        }
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard == null) return;
+        clipboard.setPrimaryClip(ClipData.newPlainText("terminal_logs", logs));
+        Toast.makeText(this, R.string.str_copiado, Toast.LENGTH_SHORT).show();
+    }
+
+    private void clearTerminalOutput() {
+        logHandler.removeCallbacks(logUpdater);
+        isLogUpdatePending = false;
+        synchronized (consoleLines) {
+            consoleLines.clear();
+            currentLineIndex = -1;
+            cursorAtStartOfLine = false;
+        }
+        if (tvLog != null) {
+            tvLog.setText("");
+        }
+    }
+
+    private String[] injectProgrammerForQuery(List<String> args) {
         boolean hasListFlag = false;
         boolean hasProgrammerFlag = false;
         for (String a : args) {
@@ -1627,14 +2062,171 @@ public class MainActivity extends AppCompatActivity {
                 hasProgrammerFlag = true;
             }
         }
-        if (hasListFlag && !hasProgrammerFlag && usbController.getCurrentFd() < 0) {
+        if (hasListFlag && !hasProgrammerFlag
+                && (usbController == null || usbController.getCurrentFd() < 0)) {
             args.add(0, "-q");
             args.add(1, getMiniproProgrammerFlag());
         }
-
-        executeMinipro(args.toArray(new String[0]));
+        return args.toArray(new String[0]);
     }
 
+    private void handleTerminalMiniproCommand(String[] tokens, File workingDir) {
+        if (tokens == null || tokens.length == 0) {
+            return;
+        }
+        String cmd = tokens[0].toLowerCase(Locale.US);
+        File workDir = (workingDir != null && workingDir.isDirectory())
+                ? workingDir : getFilesDir();
+
+        if ("minipro".equals(cmd) || "./minipro".equals(cmd) || "minipro_bin".equals(cmd)) {
+            String[] args = tokens.length > 1
+                    ? Arrays.copyOfRange(tokens, 1, tokens.length) : new String[0];
+            if (args.length == 0) {
+                log(getString(R.string.str_log_write_command_help));
+                return;
+            }
+            executeMinipro(workDir, injectProgrammerForQuery(new ArrayList<>(Arrays.asList(args))));
+            return;
+        }
+
+        if ("chip".equals(cmd)) {
+            if (tokens.length < 2) {
+                String chip = getSelectedChip();
+                log(getString(R.string.terminal_chip_current,
+                        chip.isEmpty() ? getString(R.string.terminal_chip_auto) : chip));
+            } else {
+                final String chip = tokens[1].trim();
+                etChipModel.setText(chip);
+                ChipDatabase.addRecentChip(this, chip);
+                saveSelectedChip(chip);
+                log(getString(R.string.str_chip_configured, chip));
+            }
+            return;
+        }
+
+        if ("programmer".equals(cmd)) {
+            if (tokens.length < 2) {
+                log(getString(R.string.terminal_programmer_current, getSelectedDevice()));
+            } else {
+                String requested = tokens[1].trim();
+                int selectedIndex = -1;
+                for (int i = 0; i < SUPPORTED_DEVICES.length; i++) {
+                    if (SUPPORTED_DEVICES[i].equalsIgnoreCase(requested)) {
+                        selectedIndex = i;
+                        break;
+                    }
+                }
+                if (selectedIndex < 0) {
+                    for (int i = 0; i < SUPPORTED_DEVICES.length; i++) {
+                        if (SUPPORTED_DEVICES[i].toUpperCase(Locale.US)
+                                .contains(requested.toUpperCase(Locale.US))) {
+                            selectedIndex = i;
+                            break;
+                        }
+                    }
+                }
+                if (selectedIndex >= 0) {
+                    spinnerDevices.setSelection(selectedIndex);
+                    saveSelectedDevice(SUPPORTED_DEVICES[selectedIndex]);
+                    log(getString(R.string.str_programmer_configured,
+                            SUPPORTED_DEVICES[selectedIndex]));
+                } else {
+                    log(getString(R.string.str_programmer_configured, requested));
+                }
+            }
+            return;
+        }
+
+        if ("probe".equals(cmd)) {
+            executeMinipro(workDir, "-a", "8");
+            return;
+        }
+
+        if ("erase".equals(cmd)) {
+            String chip = getSelectedChip();
+            if (chip.isEmpty()) {
+                log(getString(R.string.str_terminal_no_chip));
+                return;
+            }
+            executeMinipro(workDir, "-p", chip, "-E");
+            return;
+        }
+
+        if ("read".equals(cmd) || "write".equals(cmd) || "verify".equals(cmd)) {
+            if (tokens.length < 2) {
+                log(getString(R.string.str_terminal_usage_file, cmd));
+                return;
+            }
+            String chip = getSelectedChip();
+            if (chip.isEmpty()) {
+                log(getString(R.string.str_terminal_no_chip));
+                return;
+            }
+            String file = tokens[1];
+            File resolved = resolveAgainstDir(workDir, file);
+            if (resolved == null || resolved.equals(getFilesDir())) {
+                log(getString(R.string.str_terminal_invalid_filename));
+                return;
+            }
+            if (!"read".equals(cmd) && (!resolved.exists() || !resolved.isFile())) {
+                log(getString(R.string.str_terminal_file_missing, file));
+                return;
+            }
+            String op = "read".equals(cmd) ? "-r" : ("write".equals(cmd) ? "-w" : "-m");
+            executeMinipro(workDir, "-p", chip, op, resolved.getAbsolutePath());
+            return;
+        }
+    }
+
+    private File resolveAgainstDir(File baseDir, String path) {
+        if (path == null || path.trim().isEmpty()) {
+            return null;
+        }
+        String p = path.trim();
+        File filesDir = getFilesDir();
+        File f;
+        if (p.equals("~")) {
+            f = new File(filesDir.getAbsolutePath());
+        } else if (p.startsWith("~/")) {
+            f = new File(filesDir, p.substring(2));
+        } else if (p.equals("/")) {
+            f = new File(filesDir.getAbsolutePath());
+        } else if (p.equals(filesDir.getAbsolutePath())
+                || p.startsWith(filesDir.getAbsolutePath() + File.separator)) {
+            f = new File(p);
+        } else if (p.startsWith("/")) {
+            f = new File(filesDir, p.substring(1));
+        } else {
+            f = new File(baseDir != null ? baseDir : filesDir, p);
+        }
+        try {
+            String root = filesDir.getCanonicalPath();
+            String target = f.getCanonicalPath();
+            if (!target.equals(root) && !target.startsWith(root + File.separator)) {
+                return null;
+            }
+            return f;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String toWorkspaceRelative(File file) {
+        if (file == null) return null;
+        try {
+            String root = getFilesDir().getCanonicalPath();
+            String target = file.getCanonicalPath();
+            if (target.equals(root)) {
+                return "";
+            }
+            if (target.startsWith(root + File.separator)) {
+                return target.substring(root.length() + 1).replace(File.separatorChar, '/');
+            }
+            return null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
 
     private void clearTransientRomState(boolean notify) {
         hasReadData = false;
@@ -1694,7 +2286,7 @@ public class MainActivity extends AppCompatActivity {
                 throw new IllegalStateException(getString(R.string.str_err_open_file));
             }
 
-            String fileName = "archivo";
+            String fileName = getString(R.string.str_file_default_name);
             long fileSize = -1;
             try {
                 android.database.Cursor cursor = getContentResolver().query(uri, null, null, null, null);
@@ -2109,20 +2701,73 @@ public class MainActivity extends AppCompatActivity {
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(vistaPrincipal, (v, windowInsets) -> {
             androidx.core.graphics.Insets barras;
             androidx.core.graphics.Insets recorte;
+            androidx.core.graphics.Insets ime;
             try {
                 barras = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
                 recorte = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout());
+                ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
             } catch (Throwable t) {
                 barras = androidx.core.graphics.Insets.NONE;
                 recorte = androidx.core.graphics.Insets.NONE;
+                ime = androidx.core.graphics.Insets.NONE;
             }
             v.setPadding(
                     Math.max(barras.left, recorte.left),
                     barras.top,
                     Math.max(barras.right, recorte.right),
-                    barras.bottom);
+                    Math.max(Math.max(barras.bottom, recorte.bottom), ime.bottom));
+            final int imeBottom = ime.bottom;
+            lastImeBottom = imeBottom;
+            v.post(() -> adjustControlsForIme(imeBottom, v));
             return windowInsets;
         });
+    }
+
+    /**
+     * Cuando el teclado (IME) está visible reduce la altura máxima del panel
+     * de controles para reservar espacio a la barra de entrada y al historial
+     * de la terminal. El panel sigue visible (no se oculta automáticamente) y
+     * puede desplazarse; al cerrar el teclado recupera su altura normal.
+     */
+    private void adjustControlsForIme(int imeBottom, View root) {
+        if (scrollControls == null || root == null) return;
+        ViewGroup.LayoutParams lp = scrollControls.getLayoutParams();
+        if (lp == null) return;
+        if (imeBottom <= 0) {
+            if (lp.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                scrollControls.setLayoutParams(lp);
+            }
+            return;
+        }
+        if (scrollControls.getVisibility() != View.VISIBLE) return;
+        int density = (int) getResources().getDisplayMetrics().density;
+        int rootHeight = root.getHeight() > 0
+                ? root.getHeight()
+                : getResources().getDisplayMetrics().heightPixels;
+        int appBarHeight = appBarLayout != null && appBarLayout.getHeight() > 0
+                ? appBarLayout.getHeight() : 64 * density;
+        int adHeight = bannerContainer != null && bannerContainer.getVisibility() == View.VISIBLE
+                && bannerContainer.getHeight() > 0 ? bannerContainer.getHeight() : 0;
+        int mainPad = layoutMainUI != null
+                ? layoutMainUI.getPaddingTop() + layoutMainUI.getPaddingBottom() : 0;
+        int toolbarHeight = terminalToolbar != null && terminalToolbar.getHeight() > 0
+                ? terminalToolbar.getHeight() : 39 * density;
+        int inputHeight = layoutCommandInput != null && layoutCommandInput.getHeight() > 0
+                ? layoutCommandInput.getHeight() : 48 * density;
+        int available = rootHeight - root.getPaddingTop() - root.getPaddingBottom()
+                - appBarHeight - adHeight - mainPad;
+        int minLog = 64 * density;
+        int cap = available - toolbarHeight - inputHeight - minLog;
+        if (cap < 56 * density) {
+            minLog = 32 * density;
+            cap = available - toolbarHeight - inputHeight - minLog;
+        }
+        cap = Math.max(40 * density, Math.min(cap, 220 * density));
+        if (lp.height != cap) {
+            lp.height = cap;
+            scrollControls.setLayoutParams(lp);
+        }
     }
 
     /** Oculta las barras del sistema en modo inmersivo, igual que PIC k150. */
@@ -2198,8 +2843,17 @@ public class MainActivity extends AppCompatActivity {
             bannerContainer.removeAllViews();
         }
         destroyNativeAd();
+        ChipEmulation.abort();
+        if (terminalExecutor != null) {
+            terminalExecutor.destroy();
+        }
+        if (miniproExecutor == null || !miniproExecutor.isRunning()) {
+            MiniproOperationService.stop(getApplicationContext());
+        }
         super.onDestroy();
-        usbController.unregisterReceiver();
+        if (usbController != null) {
+            usbController.unregisterReceiver();
+        }
         executor.shutdownNow();
     }
 

@@ -12,7 +12,8 @@ def main():
     parser.add_argument('--track', default='production', help='The track to release on (e.g., production, beta, alpha, internal)')
     parser.add_argument('--release_notes', default='', help='Structured release notes for Spanish (es-419 and es-ES) using multiline bullet points (- Item)')
     parser.add_argument('--release_notes_en', default='', help='Structured release notes for English (en-US) using multiline bullet points (- Item)')
-    parser.add_argument('--dry-run', action='store_true', help='Upload and prepare the release, then delete the edit without publishing')
+    parser.add_argument('--status', default='completed', choices=['draft', 'inProgress', 'halted', 'completed'], help='Release status on the Play track (default: completed)')
+    parser.add_argument('--dry-run', action='store_true', help='Upload and validate the release, then delete the edit without publishing')
     
     args = parser.parse_args()
 
@@ -48,16 +49,38 @@ def main():
         if en_notes:
             release_notes_list.append({'language': 'en-US', 'text': en_notes})
 
+        new_release = {
+            'name': f"Release {version_code}",
+            'versionCodes': [version_code],
+            'status': args.status,
+            'releaseNotes': release_notes_list
+        }
+        releases = [new_release]
+
+        # Un borrador debe convivir con la release publicada actual. Si se
+        # reemplazara la lista completa, la track podría quedarse sin release
+        # activa mientras el borrador no se despliega.
+        if args.status == 'draft':
+            try:
+                current_track = service.edits().tracks().get(
+                    editId=edit_id,
+                    packageName=args.package_name,
+                    track=args.track
+                ).execute()
+                existing_releases = [
+                    release for release in current_track.get('releases', [])
+                    if release.get('status') != 'draft'
+                ]
+            except Exception:
+                existing_releases = []
+            releases = existing_releases + releases
+
         track_release = {
             'track': args.track,
-            'releases': [{
-                'name': f"Release {version_code}",
-                'versionCodes': [version_code],
-                'status': 'completed',
-                'releaseNotes': release_notes_list
-            }]
+            'releases': releases
         }
 
+        print(f"Assigning AAB to track '{args.track}' with status '{args.status}'...")
         service.edits().tracks().update(
             editId=edit_id,
             packageName=args.package_name,
@@ -66,14 +89,19 @@ def main():
         ).execute()
 
         if args.dry_run:
-            print("Dry run enabled: deleting the edit without committing...")
+            print("Validating the edit (dry-run mode)...")
+            service.edits().validate(editId=edit_id, packageName=args.package_name).execute()
+            print("Validation successful! Deleting edit to avoid committing.")
             service.edits().delete(editId=edit_id, packageName=args.package_name).execute()
             print("Dry run finished. Nothing was published to Google Play.")
             return
 
         print("Committing the edit...")
         service.edits().commit(editId=edit_id, packageName=args.package_name).execute()
-        print("Release successfully published to Google Play!")
+        if args.status == 'draft':
+            print("Draft release successfully created on Google Play!")
+        else:
+            print("Release successfully published to Google Play!")
 
     except Exception as e:
         print(f"An error occurred: {e}")

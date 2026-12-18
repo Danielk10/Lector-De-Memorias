@@ -27,8 +27,8 @@ android {
         applicationId "com.diamon.mini"
         minSdk 24
         targetSdk 37
-        versionCode 20
-        versionName "2.3.6"
+        versionCode 21
+        versionName "2.3.7"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
@@ -60,6 +60,10 @@ android {
             optimization {
                 enable false
             }
+        }
+        demo {
+            initWith release
+            signingConfig signingConfigs.release
         }
     }
     compileOptions {

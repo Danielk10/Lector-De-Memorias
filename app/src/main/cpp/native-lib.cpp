@@ -125,6 +125,14 @@ Java_com_diamon_mini_core_MiniproExecutor_startNativeProcess(
         close(pipefds[0]);
         close(pipefds[1]);
 
+        // Entrada estándar a /dev/null para evitar que minipro se bloquee
+        // esperando respuestas interactivas (por ejemplo confirmaciones y/n).
+        int devnull = open("/dev/null", O_RDONLY);
+        if (devnull >= 0) {
+            dup2(devnull, STDIN_FILENO);
+            if (devnull > STDERR_FILENO) close(devnull);
+        }
+
         // Configurar variables de entorno
         char fdStr[16];
         snprintf(fdStr, sizeof(fdStr), "%d", usbFd);
