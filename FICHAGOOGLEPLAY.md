@@ -3,7 +3,7 @@
 ## Información General
 
 * **Nombre de la aplicación:** EEPROM Flasher
-* **Versión:** 1.0.0
+* **Versión:** 2.3.7 (`versionCode 21`)
 * **Categoría:** Herramientas / Productividad
 * **Clasificación de contenido:** Para todos (PEGI 3 / Everyone)
 * **Idiomas:** Español, Inglés (Soporte multilingüe general)
@@ -27,10 +27,14 @@ Esta aplicación permite a profesionales y aficionados de la electrónica intera
 * **Detección Automática:** Identificación del chip conectado, en aquellos programadores compatibles que lo soportan.
 * **Lectura y Escritura:** Extracción de datos en formato binario (.bin) y grabación a partir de archivos .bin o .hex.
 * **Verificación:** Comprobación de que los datos de la memoria coinciden exactamente con el archivo.
-* **Comparador de Binarios:** Herramienta de análisis visual que resalta discrepancias y porcentaje de variación entre dos volcados.
-* **Visor Hexadecimal:** Inspección detallada de archivos con visualización de direcciones, bytes hexadecimales y caracteres ASCII.
+* **Terminal Interactiva:** Consola local con comandos de archivos en sandbox, shell de Android, tuberías/redirecciones, historial, portapapeles y atajos nativos de `minipro` (`read`, `write`, `verify`, `erase`, `probe`, `chip`, `programmer`).
+* **Servicio en Primer Plano:** Notificación persistente de estado durante operaciones largas de `minipro` para que Android no interrumpa la tarea.
+* **Carpeta de Trabajo:** Ruta persistente usada como ubicación inicial para cargar y guardar ROMs.
+* **Herramientas Pro:** Bóveda Antibrick, verificador de integridad (MD5/SHA-1/SHA-256/CRC32), editor HEX, comparador avanzado e informe técnico, con compra única o pase temporal de 15 minutos por video recompensado, además de experiencia sin anuncios.
+* **Comparador de Binarios:** Herramienta de análisis visual con detección de diferencias y porcentaje de variación entre volcados.
+* **Visor Hexadecimal:** Inspección detallada de archivos con direcciones, bytes hexadecimales y ASCII; edición escribible con deshacer/rehacer en Pro.
 * **Consulta de Dispositivos:** Base de datos de componentes soportados accesible rápidamente a través del botón CATALOGO.
-* **Consola de Operaciones:** Registro de la comunicación en tiempo real para supervisar el progreso de cada transferencia.
+* **Consola de Operaciones:** Registro en tiempo real para supervisar el progreso de cada transferencia, con historial y copia al portapapeles.
 
 ### Familias de Integrados Compatibles (Resumen)
 
@@ -57,11 +61,15 @@ La aplicación requiere la conexión a través de USB OTG de uno de los siguient
 
 ### Requisitos del Sistema
 
-* Dispositivo Android versión 6.0 (Marshmallow) o superior.
+* Dispositivo Android versión 7.0 (Nougat / API 24) o superior (target API 37).
 * Soporte nativo para USB Host (OTG) en el teléfono o tableta.
 * Adaptador o cable USB OTG para conectar el programador.
 * Hardware programador compatible de la lista anterior.
 
 ### Privacidad y Seguridad
 
-EEPROM Flasher procesa los archivos de volcado y los datos de memoria de manera estrictamente local en su dispositivo. Al ser un proyecto de código abierto, la aplicación no contiene anuncios, no recolecta información personal ni transmite datos de telemetría a servidores de terceros. Únicamente requiere los permisos técnicos necesarios para la gestión local de archivos y la comunicación directa por puerto USB con su programador de hardware.
+EEPROM Flasher procesa los archivos de volcado, los comandos de terminal y los datos de memoria de forma estrictamente local en el dispositivo; no envía archivos ni datos del programador USB a servidores del desarrollador. La app es gratuita y se financia con anuncios de Google AdMob (con consentimiento UMP) y una compra única opcional de Pro mediante Google Play Billing; el pase Pro temporal de 15 minutos se obtiene con un video recompensado. No requiere root.
+
+Permisos y características principales: USB Host (OTG), almacenamiento mediante SAF (y lectura externa hasta Android 12), `WAKE_LOCK`, `INTERNET`/estado de red para anuncios y compras, `AD_ID`, `BILLING`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` y `POST_NOTIFICATIONS` (Android 13+) para la notificación del servicio en primer plano. Política de privacidad: https://todoandroid.42web.io/politicasdeprivacidad.html
+
+**Última versión:** v2.3.7 (versionCode 21) — https://github.com/Danielk10/Lector-De-Memorias/releases/tag/v2.3.7

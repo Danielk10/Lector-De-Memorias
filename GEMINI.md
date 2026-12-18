@@ -2,6 +2,8 @@
 
 Este documento describe cómo instalar el SDK de Android, compilar el proyecto **Lector-De-Memorias** (EEPROM Flasher - `com.diamon.mini`) y las normas para lanzamientos de versión.
 
+**Versión actual:** `2.3.7` (`versionCode 21`).
+
 ## 1. Instalación del SDK
 
 El SDK de Android necesario para compilar este proyecto se instala automáticamente ejecutando el script proporcionado:
@@ -20,6 +22,10 @@ El proyecto utiliza Gradle para compilar tanto versiones de depuración como de 
 * **Compilar APK de Depuración:**
   ```bash
   ./gradlew assembleDebug
+  ```
+* **Ejecutar pruebas unitarias:**
+  ```bash
+  ./gradlew testDebugUnitTest
   ```
 * **Compilar APK de Producción (Release):**
   ```bash
@@ -50,6 +56,8 @@ Para mantener limpio el árbol de trabajo del proyecto y no saturar el almacenam
 * **Bundle Release (AAB):** `/tmp/mini/outputs/bundle/release/app-release.aab`
 * **APK Demo (emulación):** `/tmp/mini/outputs/apk/demo/app-demo.apk`
 
+La firma de producción usa `keystore.properties` con `firma_eeprom_flasher.jks` en el home (alias `minipro`). La variante `demo` comparte firma para pruebas locales, pero **nunca debe subirse a Google Play ni a GitHub Releases**.
+
 ## 3.1 Recompilación de binarios nativos (minipro y libusb)
 
 En Termux (arm64-v8a) los binarios nativos se reconstruyen con:
@@ -66,6 +74,12 @@ En Termux (arm64-v8a) los binarios nativos se reconstruyen con:
 - Variables configurables: `ABI` (`64` por defecto), `DESTDIR`, `APP_PREFIX`, `JOBS`.
 - Para `ABI=32` se requiere un toolchain ARMv7 externo (por ejemplo, del NDK) indicado con `CC` y `TARGET_HOST`.
 
+## 3.2 Versión actual y notas de versión
+
+- Versión actual: `2.3.7` (`versionCode 21`), notas en `RELEASE_NOTES_v2.3.7.md`.
+- Política de privacidad y términos actualizados a `2.3.7` en el sitio web (`politicasdeprivacidad.html` y `terminos-servicio-eeprom-flasher.html`).
+- El release de GitHub `v2.3.7` solo adjunta APK/AAB de producción sin demo.
+
 ## 4. Notas de Versión para Google Play (Bilingüe Obligatorio)
 
 Siempre que se prepare un lanzamiento o se suba una actualización a **Google Play**, es obligatorio generar y proporcionar al usuario las notas de versión estructuradas tanto en **Inglés** (`en-US`) como en **Español** (`es-419` / `es-ES`), usando viñetas concisas (`- Elemento`) compatibles con el límite de caracteres de Google Play Console para validar la nota antes de su publicación.
@@ -77,9 +91,12 @@ El proyecto incluye el script `upload_play_store.py` para automatizar la subida 
 ```bash
 python3 upload_play_store.py \
   --track production \
+  --status draft \
   --release_notes "<Notas en español (- Viñetas)>" \
   --release_notes_en "<Notas en inglés (- Bullets)>"
 ```
+
+Usa `--dry-run` para validar el AAB y las notas sin confirmar el edit. Con `--status draft` se conserva la release publicada actual en la track y se crea un borrador nuevo (por ejemplo, `Release 21` encima de `Release 20`).
 
 ## 6. Emulador Local de PC y Pruebas de Hardware Virtual (TL866II+)
 

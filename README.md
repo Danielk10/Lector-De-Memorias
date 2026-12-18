@@ -4,7 +4,7 @@
 
 ### Programador de Memorias EEPROM, Flash y Microcontroladores para Android
 
-[![Android](https://img.shields.io/badge/Android-23%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
+[![Android](https://img.shields.io/badge/Android-24%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![Architecture](https://img.shields.io/badge/Arch-arm64--v8a%20%7C%20armeabi--v7a-FF6F00?logo=arm&logoColor=white)](https://developer.android.com/ndk/guides/abis)
 [![License](https://img.shields.io/badge/License-GPLv3-blue.svg?logo=gnu&logoColor=white)](LICENSE)
 [![NDK](https://img.shields.io/badge/NDK-30-4285F4?logo=android&logoColor=white)](https://developer.android.com/ndk)
@@ -33,8 +33,12 @@ El proyecto integra el motor nativo [minipro](https://gitlab.com/DavidGriffith/m
 
 ## 📥 Descarga
 
-- **Última versión:** [v1.0.0-pre](https://github.com/Danielk10/Lector-De-Memorias/releases/tag/v1.0.0-pre)
-- **Compilaciones disponibles:** `app-release.apk` (Producción firmada) y `app-debug.apk` (Depuración)
+- **Última versión:** [v2.3.7](https://github.com/Danielk10/Lector-De-Memorias/releases/tag/v2.3.7) (`versionCode 21`)
+- **APK de producción firmada:** [EEPROM-Flasher-v2.3.7-release.apk](https://github.com/Danielk10/Lector-De-Memorias/releases/download/v2.3.7/EEPROM-Flasher-v2.3.7-release.apk)
+- **Android App Bundle (Google Play):** [EEPROM-Flasher-v2.3.7-release.aab](https://github.com/Danielk10/Lector-De-Memorias/releases/download/v2.3.7/EEPROM-Flasher-v2.3.7-release.aab)
+- **Notas de versión:** [RELEASE_NOTES_v2.3.7.md](RELEASE_NOTES_v2.3.7.md)
+
+> La release de producción **no incluye emulación**. La variante `demo` (`./gradlew assembleDemo`) existe solo para pruebas locales del flujo de notificación/servicio en primer plano y no se publica.
 
 ---
 
@@ -53,9 +57,12 @@ El proyecto integra el motor nativo [minipro](https://gitlab.com/DavidGriffith/m
 | ⚖️ **Comparador de Binarios** | Comparador Diff con resaltado de discrepancias, porcentaje de cambio y conteo de bytes |
 | 🔌 **Diagramas de Pinouts** | Diagramas esquemáticos renderizados en Canvas para ZIF40, SOIC8, 24Cxx, 93Cxx, DIP32, ICSP, AVR ISP y PLCC32 |
 | 💾 **Exportación Segura** | Exportación de volcados leídos del chip mediante el Storage Access Framework |
-| 💻 **Terminal Interactiva** | Consola local con comandos de archivos en sandbox, herramientas del shell de Android, tuberías/redirecciones, historial, portapapeles, cursor, tabulador, abortar y comandos nativos/atajos de `minipro` |
-| 🔔 **Servicio en Primer Plano** | Notificación persistente de estado durante lecturas, escrituras, verificaciones, borrados y autodetecciones de `minipro` para que Android no interrumpa la operación |
-| 📋 **Portapapeles Rápido** | Copia la salida completa de la consola con pulsación prolongada |
+| 💻 **Terminal Interactiva** | Consola local con comandos de archivos en sandbox, shell de Android, tuberías/redirecciones, historial, portapapeles, cursor, tabulador, abortar, limpiar y comandos nativos/atajos de `minipro`; textos traducidos en inglés/español |
+| 🛠️ **Herramientas de la app en la terminal** | `vault` (Bóveda Antibrick, Pro), `integrity` (hashes, Pro), `report` (informe técnico, Pro), `hex`, `diff` y `pro`; las funciones Pro piden compra permanente o pase por video |
+| 🔔 **Servicio en Primer Plano** | Notificación persistente de estado durante lecturas, escrituras, verificaciones, borrados y autodetecciones de `minipro` para que Android no interrumpa la operación; solicita `POST_NOTIFICATIONS` en Android 13+ |
+| 📁 **Carpeta de trabajo** | Ruta elegida por el usuario persistida y usada como ubicación inicial al cargar y guardar ROMs, con respaldo SAF si no hay gestor de archivos |
+| 🔐 **Suite Pro** | Bóveda Antibrick con copias automáticas, verificador de integridad (MD5/SHA-1/SHA-256/CRC32), editor HEX con deshacer/rehacer, diff avanzado por sectores, informe técnico y sin anuncios |
+| 📋 **Portapapeles Rápido** | Copia la salida completa de la consola con pulsación prolongada o botón dedicado |
 | 🛡️ **Acerca de y Licencias** | Información técnica y reconocimiento de licencias de código abierto |
 
 ---
@@ -116,6 +123,14 @@ El proyecto integra el motor nativo [minipro](https://gitlab.com/DavidGriffith/m
 └─────────────────────────────────────────────────────────────┘
 ```
 
+Componentes añadidos en la versión 2.3.7:
+
+- **TerminalExecutor:** intérprete local con sandbox, comandos de archivos, shell de Android, historial y delegación de comandos nativos de `minipro` y herramientas de la app.
+- **MiniproOperationService:** servicio en primer plano (`dataSync`) con notificación persistente para operaciones nativas largas.
+- **WorkspaceFiles:** oculta y protege los directorios internos del runtime en la terminal y selectores.
+- **ChipEmulation:** emulación exclusiva de la variante `demo`; las variantes `release` y `debug` compilan un stub sin emulación.
+- **Carpeta de trabajo:** URI persistente usada como directorio inicial de los selectores de carga y guardado.
+
 ---
 
 ## 💻 Terminal Interactiva y Notificaciones
@@ -127,6 +142,8 @@ El proyecto integra el motor nativo [minipro](https://gitlab.com/DavidGriffith/m
 - Herramientas del shell de Android (`grep`, `wc`, `sha256sum`, etc.) y operadores `|`, `>`, `>>`, `;`, `&&` funcionan dentro del sandbox.
 - Los comandos interactivos/TUI (`vi`, `top`, `less`, `sh` sin `-c`, `logcat` sin `-d`, etc.) se rechazan y la entrada estándar de `minipro` se redirige a `/dev/null`.
 - Las operaciones nativas de `minipro` usan un servicio en primer plano (`MiniproOperationService`) con notificación persistente. En Android 13+ se solicita `POST_NOTIFICATIONS`.
+- Todos los textos de la terminal están en `values/strings.xml` y `values-es/strings.xml`; las teclas de ayuda y los mensajes de archivos se muestran en el idioma del dispositivo.
+- El acceso Pro de la barra superior conserva la estrella blanca; los ítems del menú usan solo texto.
 
 ## 🔧 Compilación y Construcción
 
@@ -140,9 +157,26 @@ El proyecto integra el motor nativo [minipro](https://gitlab.com/DavidGriffith/m
 ### Compilación desde terminal
 
 ```bash
-# Compilar APK Release
+# Ejecutar pruebas unitarias
+./gradlew testDebugUnitTest
+
+# Compilar APK Release (producción firmada)
 ./gradlew assembleRelease
+
+# Compilar Android App Bundle para Google Play
+./gradlew bundleRelease
+
+# Variante demo local (emulación solo para pruebas, no publicar)
+./gradlew assembleDemo
 ```
+
+Salidas principales en `/tmp/mini`:
+
+- **APK Release:** `/tmp/mini/outputs/apk/release/app-release.apk`
+- **AAB Release:** `/tmp/mini/outputs/bundle/release/app-release.aab`
+- **APK Demo:** `/tmp/mini/outputs/apk/demo/app-demo.apk`
+
+La firma usa `keystore.properties` con el keystore `firma_eeprom_flasher.jks` del directorio home (alias `minipro`).
 
 ### Recompilar binarios nativos (Termux)
 
@@ -157,6 +191,15 @@ Los scripts fijan las versiones de libusb y minipro, aplican el parche USB integ
 ### Emulador Local y Pruebas en PC
 
 Para probar `minipro` y la interacción con chips (EEPROM y SPI Flash) en un entorno Linux x86_64 sin necesidad de hardware físico ni dispositivo Android, consulta la guía del [Emulador Local TL866II+](EMULADOR_LOCAL.md).
+
+---
+
+## ✅ Validación de la versión 2.3.7
+
+- **30 pruebas unitarias** superadas (`testDebugUnitTest`): lógica de terminal, pruebas Pro (integridad, diff, transacciones, bóveda), parser de `minipro -k` y pruebas base.
+- **Validación local con minipro 0.7.4 real + libusb parcheada** mediante `emulador_minipro`: lectura EEPROM, escritura con verificación, verify, sondeo T48 y lectura SPI.
+- **Verificación de binarios:** `libminipro_bin.so`, `libusb_1_0.so` y `libz_1.so` para arm64/armv7 sin `RPATH/RUNPATH`, con marcador `LIBUSB-HACK` en libusb.
+- **Compilaciones firmadas:** `assembleRelease` y `bundleRelease` correctas; la release no contiene código de emulación.
 
 ---
 
