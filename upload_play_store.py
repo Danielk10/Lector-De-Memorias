@@ -1,8 +1,39 @@
 import argparse
+from pathlib import Path
+import re
 import sys
 from google.oauth2.service_account import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
+
+
+def current_notes(root):
+    """Return the version code and both Google Play translations for this build."""
+    gradle = (root / 'app/build.gradle').read_text(encoding='utf-8')
+    name = re.search(r'^\s*versionName\s+"([^"]+)"', gradle, re.M)
+    code = re.search(r'^\s*versionCode\s+(\d+)', gradle, re.M)
+    if not name or not code:
+        raise ValueError('No se encontró la versión en app/build.gradle.')
+    notes = root / f'RELEASE_NOTES_v{name[1]}.md'
+    if list(root.glob('RELEASE_NOTES*.md')) != [notes]:
+        raise ValueError(f'Solo debe existir la nota de versión {notes.name}.')
+    text = notes.read_text(encoding='utf-8')
+    if not text.startswith('# ') or not text.splitlines()[0].endswith(f' {name[1]} · versionCode {code[1]}'):
+        raise ValueError(f'La versión de {notes.name} no coincide con Gradle.')
+    github, sep, play = text.partition('\n## Google Play\n')
+    if not sep or '\n## GitHub Releases\n' not in github:
+        raise ValueError('Falta una sección de GitHub Releases o Google Play.')
+    translations = []
+    for language in ('Español', 'English'):
+        heading = f'### {language}\n'
+        if github.count(heading) != 1 or play.count(heading) != 1:
+            raise ValueError(f'Revisa la traducción {language} de {notes.name}.')
+        value = play.split(heading)[1].split('\n#', 1)[0].strip()
+        if not value.startswith('- ') or len(value) > 500:
+            raise ValueError(f'Revisa las viñetas y la longitud de la nota en {language}.')
+        translations.append(value)
+    return code[1], *translations
+
 
 def main():
     parser = argparse.ArgumentParser(description="Upload AAB to Google Play Store for Lector-De-Memorias (com.diamon.mini)")
@@ -14,8 +45,14 @@ def main():
     parser.add_argument('--release_notes_en', default='', help='Structured release notes for English (en-US) using multiline bullet points (- Item)')
     parser.add_argument('--status', default='completed', choices=['draft', 'inProgress', 'halted', 'completed'], help='Release status on the Play track (default: completed)')
     parser.add_argument('--dry-run', action='store_true', help='Upload and validate the release, then delete the edit without publishing')
-    
+
     args = parser.parse_args()
+    notes_code = None
+    if not args.release_notes and not args.release_notes_en:
+        try:
+            notes_code, args.release_notes, args.release_notes_en = current_notes(Path(__file__).resolve().parent)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
 
     scopes = ['https://www.googleapis.com/auth/androidpublisher']
     credentials = Credentials.from_service_account_file(args.service_account_json, scopes=scopes)
@@ -36,15 +73,17 @@ def main():
         ).execute()
 
         version_code = bundle_response['versionCode']
+        if notes_code and str(version_code) != notes_code:
+            raise ValueError(f'El AAB usa versionCode {version_code} y la nota corresponde a {notes_code}.')
         print(f"Successfully uploaded AAB with version code: {version_code}")
 
         print(f"Assigning AAB to track '{args.track}'...")
-        
+
         release_notes_list = []
         if args.release_notes:
             release_notes_list.append({'language': 'es-419', 'text': args.release_notes})
             release_notes_list.append({'language': 'es-ES', 'text': args.release_notes})
-        
+
         en_notes = args.release_notes_en if args.release_notes_en else args.release_notes
         if en_notes:
             release_notes_list.append({'language': 'en-US', 'text': en_notes})
@@ -71,8 +110,8 @@ def main():
                     release for release in current_track.get('releases', [])
                     if release.get('status') != 'draft'
                 ]
-            except Exception:
-                existing_releases = []
+            except Exception as error:
+                raise RuntimeError("No se pudo comprobar la versión activa.") from error
             releases = existing_releases + releases
 
         track_release = {

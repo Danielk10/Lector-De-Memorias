@@ -62,29 +62,24 @@ La firma de producción usa `keystore.properties` con `firma_eeprom_flasher.jks`
 
 Usa `bash build_all_engines_android.sh --with-riscv64` para cinco ABI o `bash build_all_engines_android.sh` para las cuatro de Google Play. La [guía NDK](GUIA_ARQUITECTURAS_NDK.md) explica cómo verificar el parche USB y separar los paquetes firmados con `bash tools/build_distributions.sh`.
 
-## 3.2 Versión actual y notas de versión
+## 4. Notas de versión
 
-- Versión actual: `2.3.8` (`versionCode 22`), notas en `RELEASE_NOTES_v2.3.8.md`.
-- Política de privacidad y términos actualizados a `2.3.7` en el sitio web (`politicasdeprivacidad.html` y `terminos-servicio-eeprom-flasher.html`).
-- El release de GitHub `v2.3.8` solo adjunta APK/AAB de producción sin demo.
+Conserva en `main` **una sola nota de versión**, la más reciente. Usa el nombre `RELEASE_NOTES_v<versionName>.md` con la versión de `app/build.gradle`. En el mismo archivo incluye una sección detallada para GitHub Releases y otra breve para Google Play, ambas en español e inglés.
 
-## 4. Notas de Versión para Google Play (Bilingüe Obligatorio)
+Al cambiar de versión, sustituye la nota anterior y actualiza los enlaces del README y las guías. El historial se conserva en Git y en los lanzamientos publicados.
 
-Siempre que se prepare un lanzamiento o se suba una actualización a **Google Play**, es obligatorio generar y proporcionar al usuario las notas de versión estructuradas tanto en **Inglés** (`en-US`) como en **Español** (`es-419` / `es-ES`), usando viñetas concisas (`- Elemento`) compatibles con el límite de caracteres de Google Play Console para validar la nota antes de su publicación.
+La [versión 2.3.8](RELEASE_NOTES_v2.3.8.md) usa `versionCode 22`. Para Google Play, usa viñetas breves en español (`es-419` y `es-ES`) e inglés (`en-US`). Para GitHub adjunta solo el APK y el AAB de producción de cinco ABI.
 
 ## 5. Publicación Automática en Google Play
 
-El proyecto incluye el script `upload_play_store.py` para automatizar la subida y publicación del Android App Bundle (`.aab`) a la pista de producción (o pruebas) de Google Play Store utilizando la Service Account oficial:
+Comprueba el código de versión en Play Console y ejecuta la validación con el paquete de cuatro ABI y las notas de la versión actual.
 
 ```bash
-python3 upload_play_store.py \
-  --track production \
-  --status draft \
-  --release_notes "<Notas en español (- Viñetas)>" \
-  --release_notes_en "<Notas en inglés (- Bullets)>"
+bash tools/build_distributions.sh
+python3 upload_play_store.py --track production --status completed --dry-run
 ```
 
-Usa `--dry-run` para validar el AAB y las notas sin confirmar el edit. Con `--status draft` se conserva la release publicada actual en la track y se crea un borrador nuevo (por ejemplo, `Release 21` encima de `Release 20`).
+La validación descarta la edición sin publicar. Solo con autorización expresa, repite el comando sin `--dry-run` para enviar a producción. La opción `--status draft` prepara un borrador.
 
 ## 6. Emulador Local de PC y Pruebas de Hardware Virtual (TL866II+)
 

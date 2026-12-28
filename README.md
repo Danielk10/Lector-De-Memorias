@@ -33,7 +33,7 @@ El proyecto integra el motor nativo [minipro](https://gitlab.com/DavidGriffith/m
 
 ## 📥 Descarga
 
-- [Versión 2.3.8](RELEASE_NOTES_v2.3.8.md) (`versionCode 22`).
+- [Notas de GitHub y Google Play de la versión 2.3.8](RELEASE_NOTES_v2.3.8.md) (`versionCode 22`).
 - Google Play utiliza un AAB con `armeabi-v7a`, `arm64-v8a`, `x86` y `x86_64`.
 - Los [lanzamientos de GitHub](https://github.com/Danielk10/Lector-De-Memorias/releases) incluyen APK y AAB de cinco ABI, con `riscv64` experimental para API 36 o superior.
 
