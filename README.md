@@ -5,7 +5,7 @@
 ### Programador de Memorias EEPROM, Flash y Microcontroladores para Android
 
 [![Android](https://img.shields.io/badge/Android-24%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
-[![Architecture](https://img.shields.io/badge/Arch-arm64--v8a%20%7C%20armeabi--v7a-FF6F00?logo=arm&logoColor=white)](https://developer.android.com/ndk/guides/abis)
+[![Architecture](https://img.shields.io/badge/Arch-ARM%20%7C%20x86%20%7C%20RISC--V-FF6F00?logo=arm&logoColor=white)](https://developer.android.com/ndk/guides/abis)
 [![License](https://img.shields.io/badge/License-GPLv3-blue.svg?logo=gnu&logoColor=white)](LICENSE)
 [![NDK](https://img.shields.io/badge/NDK-30-4285F4?logo=android&logoColor=white)](https://developer.android.com/ndk)
 [![CMake](https://img.shields.io/badge/CMake-4.1.2-064F8C?logo=cmake&logoColor=white)](https://cmake.org)
@@ -27,16 +27,15 @@
 
 **EEPROM Flasher** es una aplicación Android profesional de código abierto diseñada para la interacción directa con memorias EEPROM, Flash SPI, EPROM paralelas, microcontroladores y dispositivos lógicos desde teléfonos y tabletas Android mediante conexión USB OTG directa, sin requerir permisos de superusuario (root).
 
-El proyecto integra el motor nativo [minipro](https://gitlab.com/DavidGriffith/minipro) compilado para `arm64-v8a` y `armeabi-v7a` junto con un puente [libusb](https://github.com/libusb/libusb) personalizado que intercepta descriptores de archivo del USB Host API de Android.
+El proyecto integra el motor nativo [minipro](https://gitlab.com/DavidGriffith/minipro) compilado para ARM y x86 de 32 y 64 bits y para RISC-V de 64 bits junto con un puente [libusb](https://github.com/libusb/libusb) personalizado que intercepta descriptores de archivo del USB Host API de Android.
 
 ---
 
 ## 📥 Descarga
 
-- **Última versión:** [v2.3.7](https://github.com/Danielk10/Lector-De-Memorias/releases/tag/v2.3.7) (`versionCode 21`)
-- **APK de producción firmada:** [EEPROM-Flasher-v2.3.7-release.apk](https://github.com/Danielk10/Lector-De-Memorias/releases/download/v2.3.7/EEPROM-Flasher-v2.3.7-release.apk)
-- **Android App Bundle (Google Play):** [EEPROM-Flasher-v2.3.7-release.aab](https://github.com/Danielk10/Lector-De-Memorias/releases/download/v2.3.7/EEPROM-Flasher-v2.3.7-release.aab)
-- **Notas de versión:** [RELEASE_NOTES_v2.3.7.md](RELEASE_NOTES_v2.3.7.md)
+- [Versión 2.3.8](RELEASE_NOTES_v2.3.8.md) (`versionCode 22`).
+- Google Play utiliza un AAB con `armeabi-v7a`, `arm64-v8a`, `x86` y `x86_64`.
+- Los [lanzamientos de GitHub](https://github.com/Danielk10/Lector-De-Memorias/releases) incluyen APK y AAB de cinco ABI, con `riscv64` experimental para API 36 o superior.
 
 > La release de producción **no incluye emulación**. La variante `demo` (`./gradlew assembleDemo`) existe solo para pruebas locales del flujo de notificación/servicio en primer plano y no se publica.
 
@@ -152,7 +151,7 @@ Componentes añadidos en la versión 2.3.7:
 - Android SDK 37 (Build Tools 37.0.0)
 - NDK 30.0.14904198 rc1
 - CMake 4.1.2
-- JDK 17 o superior
+- JDK 21
 
 ### Compilación desde terminal
 
@@ -164,7 +163,7 @@ Componentes añadidos en la versión 2.3.7:
 ./gradlew assembleRelease
 
 # Compilar Android App Bundle para Google Play
-./gradlew bundleRelease
+./gradlew -PincludeRiscv=false bundleRelease
 
 # Variante demo local (emulación solo para pruebas, no publicar)
 ./gradlew assembleDemo
@@ -178,15 +177,15 @@ Salidas principales en `/tmp/mini`:
 
 La firma usa `keystore.properties` con el keystore `firma_eeprom_flasher.jks` del directorio home (alias `minipro`).
 
-### Recompilar binarios nativos (Termux)
+### Compilación nativa con NDK r30
+
+El repositorio incluye los dos archivos nativos de cada ABI. Para regenerarlos en Linux y verificar la entrega, consulta la [guía de arquitecturas](GUIA_ARQUITECTURAS_NDK.md).
 
 ```bash
-# libusb parcheada + minipro para fake_root_64_bit
-./build_libusb_custom_mini.sh
-./build_minipro_custom.sh
+bash build_all_engines_android.sh --with-riscv64
+python3 tools/ndk/check_elf.py app/src/main/jniLibs
+bash tools/build_distributions.sh
 ```
-
-Los scripts fijan las versiones de libusb y minipro, aplican el parche USB integrado en `build_libusb_custom_mini.sh`, eliminan `RUNPATH` con `patchelf` y verifican las dependencias y la alineación de 16 KB. `build_minipro_custom.sh` compila libusb automáticamente si falta en el `fake_root`. Para 32 bits (`ABI=32`) se necesita un toolchain ARMv7 externo indicado mediante `CC` y `TARGET_HOST`.
 
 ### Emulador Local y Pruebas en PC
 
@@ -194,12 +193,11 @@ Para probar `minipro` y la interacción con chips (EEPROM y SPI Flash) en un ent
 
 ---
 
-## ✅ Validación de la versión 2.3.7
+## Validación de la versión 2.3.8
 
-- **30 pruebas unitarias** superadas (`testDebugUnitTest`): lógica de terminal, pruebas Pro (integridad, diff, transacciones, bóveda), parser de `minipro -k` y pruebas base.
-- **Validación local con minipro 0.7.4 real + libusb parcheada** mediante `emulador_minipro`: lectura EEPROM, escritura con verificación, verify, sondeo T48 y lectura SPI.
-- **Verificación de binarios:** `libminipro_bin.so`, `libusb_1_0.so` y `libz_1.so` para arm64/armv7 sin `RPATH/RUNPATH`, con marcador `LIBUSB-HACK` en libusb.
-- **Compilaciones firmadas:** `assembleRelease` y `bundleRelease` correctas; la release no contiene código de emulación.
+- MiniPro 0.7.4 arranca desde `libminipro_bin.so`. El parche de `libusb_1_0.so` permite reutilizar el descriptor USB de Android. La app resuelve zlib desde el sistema.
+- Se verifican la arquitectura ELF, la alineación de 16 KiB, las dependencias, la ruta de las bases de datos y el parche USB en cada ABI.
+- Para comparar una lectura sin hardware físico se puede utilizar el [emulador local](EMULADOR_LOCAL.md). La variante de distribución excluye la emulación.
 
 ---
 

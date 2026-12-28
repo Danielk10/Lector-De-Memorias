@@ -35,3 +35,12 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
         # List libraries link to the target library
         android
         log)
+
+target_link_options(mini PRIVATE "-Wl,-z,max-page-size=16384")
+
+if(ANDROID_ABI STREQUAL "riscv64")
+    add_library(datastore_shared_counter SHARED
+            third_party/datastore/jni/androidx_datastore_core_SharedCounter.cc
+            third_party/datastore/shared/shared_counter.cc)
+    target_link_options(datastore_shared_counter PRIVATE "-Wl,-z,max-page-size=16384")
+endif()

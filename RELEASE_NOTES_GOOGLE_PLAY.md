@@ -1,21 +1,9 @@
-# Notas de la Versión para Google Play Console (What's New)
+## Español
+- Añadimos compatibilidad con x86 y x86_64 junto a ARM de 32 y 64 bits.
+- Actualizamos el motor nativo para dispositivos con páginas de memoria de 16 KiB.
+- Conservamos el acceso al programador por USB OTG y el catálogo de chips sin conexión.
 
-## 🇪🇸 Español (es-419 / es-ES) — Límite 500 caracteres
-
-```text
-- Corregida la detección automática de los programadores XGecu T48 y T56, que comparten el mismo USB que el TL866II+.
-- La app ahora identifica el modelo real del programador conectado y actualiza el selector automáticamente.
-- Mejorada la autodetección de chips SPI en T48/T56.
-- Correcciones menores de estabilidad.
-```
-
----
-
-## 🇺🇸 English (en-US) — Limit 500 characters
-
-```text
-- Fixed automatic detection of XGecu T48 and T56 programmers, which share the same USB ID as the TL866II+.
-- The app now identifies the actual connected programmer model and updates the selector automatically.
-- Improved SPI chip autodetection on T48/T56.
-- Minor stability fixes.
-```
+## English
+- Added x86 and x86_64 support alongside 32-bit and 64-bit ARM.
+- Updated the native engine for devices with 16 KiB memory pages.
+- Retained USB OTG programmer access and the offline chip database.

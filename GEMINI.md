@@ -2,7 +2,7 @@
 
 Este documento describe cómo instalar el SDK de Android, compilar el proyecto **Lector-De-Memorias** (EEPROM Flasher - `com.diamon.mini`) y las normas para lanzamientos de versión.
 
-**Versión actual:** `2.3.7` (`versionCode 21`).
+**Versión actual:** `2.3.8` (`versionCode 22`).
 
 ## 1. Instalación del SDK
 
@@ -38,7 +38,7 @@ El proyecto utiliza Gradle para compilar tanto versiones de depuración como de 
   La emulación de chip/programador vive exclusivamente en `app/src/demo/java/com/diamon/mini/core/ChipEmulation.java`; las variantes `release` y `debug` compilan el stub de `app/src/*/java/com/diamon/mini/core/ChipEmulation.java` y no incluyen ninguna emulación.
 * **Compilar Android App Bundle (AAB para Google Play):**
   ```bash
-  ./gradlew bundleRelease
+  ./gradlew -PincludeRiscv=false bundleRelease
   ```
 
 ## 2.1 Terminal y servicio en primer plano
@@ -53,32 +53,20 @@ El proyecto utiliza Gradle para compilar tanto versiones de depuración como de 
 Para mantener limpio el árbol de trabajo del proyecto y no saturar el almacenamiento de `/home`, la carpeta de construcción (`buildDirectory`) está redirigida en `app/build.gradle` a `/tmp/mini`:
 
 * **APK Release:** `/tmp/mini/outputs/apk/release/app-release.apk`
-* **Bundle Release (AAB):** `/tmp/mini/outputs/bundle/release/app-release.aab`
+* **Bundle Release (AAB):** `/tmp/mini/distributions/play-4abi.aab`
 * **APK Demo (emulación):** `/tmp/mini/outputs/apk/demo/app-demo.apk`
 
 La firma de producción usa `keystore.properties` con `firma_eeprom_flasher.jks` en el home (alias `minipro`). La variante `demo` comparte firma para pruebas locales, pero **nunca debe subirse a Google Play ni a GitHub Releases**.
 
 ## 3.1 Recompilación de binarios nativos (minipro y libusb)
 
-En Termux (arm64-v8a) los binarios nativos se reconstruyen con:
-
-```bash
-./build_libusb_custom_mini.sh
-./build_minipro_custom.sh
-```
-
-- `build_minipro_custom.sh` compila libusb automáticamente si falta en el `fake_root`.
-- Versiones fijadas: libusb `2958bdba` (1.0.30) y minipro `3e2f4911` (0.7.4).
-- El parche USB está integrado en `build_libusb_custom_mini.sh`.
-- Los scripts eliminan `RUNPATH` con `patchelf` y verifican la alineación de 16 KB.
-- Variables configurables: `ABI` (`64` por defecto), `DESTDIR`, `APP_PREFIX`, `JOBS`.
-- Para `ABI=32` se requiere un toolchain ARMv7 externo (por ejemplo, del NDK) indicado con `CC` y `TARGET_HOST`.
+Usa `bash build_all_engines_android.sh --with-riscv64` para cinco ABI o `bash build_all_engines_android.sh` para las cuatro de Google Play. La [guía NDK](GUIA_ARQUITECTURAS_NDK.md) explica cómo verificar el parche USB y separar los paquetes firmados con `bash tools/build_distributions.sh`.
 
 ## 3.2 Versión actual y notas de versión
 
-- Versión actual: `2.3.7` (`versionCode 21`), notas en `RELEASE_NOTES_v2.3.7.md`.
+- Versión actual: `2.3.8` (`versionCode 22`), notas en `RELEASE_NOTES_v2.3.8.md`.
 - Política de privacidad y términos actualizados a `2.3.7` en el sitio web (`politicasdeprivacidad.html` y `terminos-servicio-eeprom-flasher.html`).
-- El release de GitHub `v2.3.7` solo adjunta APK/AAB de producción sin demo.
+- El release de GitHub `v2.3.8` solo adjunta APK/AAB de producción sin demo.
 
 ## 4. Notas de Versión para Google Play (Bilingüe Obligatorio)
 

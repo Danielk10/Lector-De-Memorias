@@ -7,7 +7,7 @@ from googleapiclient.http import MediaFileUpload
 def main():
     parser = argparse.ArgumentParser(description="Upload AAB to Google Play Store for Lector-De-Memorias (com.diamon.mini)")
     parser.add_argument('--package_name', default='com.diamon.mini', help='The package name of the app')
-    parser.add_argument('--aab_path', default='/tmp/mini/outputs/bundle/release/app-release.aab', help='Path to the .aab file')
+    parser.add_argument('--aab_path', default='/tmp/mini/distributions/play-4abi.aab', help='Path to the .aab file')
     parser.add_argument('--service_account_json', default='/home/danielpdiamon/pc-api-6650547003605444910-569-9d23413fdc95.json', help='Path to the service account JSON file')
     parser.add_argument('--track', default='production', help='The track to release on (e.g., production, beta, alpha, internal)')
     parser.add_argument('--release_notes', default='', help='Structured release notes for Spanish (es-419 and es-ES) using multiline bullet points (- Item)')

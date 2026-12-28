@@ -3,7 +3,7 @@
 ## Información General
 
 * **Nombre de la aplicación:** EEPROM Flasher
-* **Versión:** 2.3.7 (`versionCode 21`)
+* **Versión:** 2.3.8 (`versionCode 22`)
 * **Categoría:** Herramientas / Productividad
 * **Clasificación de contenido:** Para todos (PEGI 3 / Everyone)
 * **Idiomas:** Español, Inglés (Soporte multilingüe general)
@@ -72,4 +72,4 @@ EEPROM Flasher procesa los archivos de volcado, los comandos de terminal y los d
 
 Permisos y características principales: USB Host (OTG), almacenamiento mediante SAF (y lectura externa hasta Android 12), `WAKE_LOCK`, `INTERNET`/estado de red para anuncios y compras, `AD_ID`, `BILLING`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` y `POST_NOTIFICATIONS` (Android 13+) para la notificación del servicio en primer plano. Política de privacidad: https://todoandroid.42web.io/politicasdeprivacidad.html
 
-**Última versión:** v2.3.7 (versionCode 21) — https://github.com/Danielk10/Lector-De-Memorias/releases/tag/v2.3.7
+**Versión preparada** [v2.3.8](RELEASE_NOTES_v2.3.8.md) (versionCode 22). La distribución de Google Play incluye las cuatro ABI de ARM y x86.

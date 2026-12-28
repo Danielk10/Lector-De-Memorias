@@ -16,7 +16,6 @@ public final class WorkspaceFiles {
 
     private static final Set<String> SYSTEM_NAMES = new HashSet<>(Arrays.asList(
             "usr",
-            "fake_root",
             "lib",
             "include",
             "share",
