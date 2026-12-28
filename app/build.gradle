@@ -94,6 +94,13 @@ packaging {
     }
 }
 
+// Ejecutar la misma suite sobre las clases que se empaquetan para producción.
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { variant ->
+        variant.enableUnitTest = true
+    }
+}
+
 dependencies {
     implementation libs.appcompat
     implementation libs.constraintlayout
